@@ -1,38 +1,47 @@
 import { InvitationData } from '../types';
 
 /**
- * Clean, short shareable URL slugs for every invitation template.
- * Produces short links matching each template event type:
- *   /wedding-md-invite, /maroon-md-invite, /navy-md-invite, /mehendi-md-invite, /milad-md-invite
+ * Clean, short shareable URL slugs using event names (zero color names):
+ *   /wedding-md-invite, /milad-md-invite, /mehendi-md-invite, /barat-md-invite, /nikah-md-invite
  */
 export const TEMPLATE_SHORT_SLUGS: Record<string, string> = {
-  'firefly-classic-pearl': 'wedding-md-invite',
-  'maroon-moonlight-heirloom': 'maroon-md-invite',
-  'midnight-moonlight-heirloom': 'navy-md-invite',
+  'maroon-moonlight-heirloom': 'wedding-md-invite',
   'mehfil-e-milad': 'milad-md-invite',
   'luxury-mehendi-backdrop': 'mehendi-md-invite',
-  'regal-emerald-gold-mehndi': 'emerald-md-invite',
-  'ginkgo-silk-veil': 'sage-md-invite',
-  'ginkgo-organza-ribbon': 'pearl-md-invite',
-  'pakistani-wedding-heritage': 'nikah-md-invite',
-  'burgundy-velvet-royal': 'velvet-md-invite',
-  'royal-wedding-heritage-hall': 'royal-md-invite',
-  'palace-gate-opening': 'palace-md-invite',
-  'rose-gold-blush-royal': 'rosegold-md-invite',
+  'regal-emerald-gold-mehndi': 'mehndi-md-invite',
+  'firefly-classic-pearl': 'ceremony-md-invite',
+  'midnight-moonlight-heirloom': 'barat-md-invite',
+  'ginkgo-silk-veil': 'nikah-md-invite',
+  'ginkgo-organza-ribbon': 'reception-md-invite',
+  'pakistani-wedding-heritage': 'walima-md-invite',
+  'burgundy-velvet-royal': 'royal-wedding-md-invite',
+  'royal-wedding-heritage-hall': 'grand-wedding-md-invite',
+  'palace-gate-opening': 'banquet-md-invite',
+  'rose-gold-blush-royal': 'valima-md-invite',
 };
 
 const SLUG_TO_TEMPLATE_ID: Record<string, string> = {
-  // Primary -md-invite slugs
+  // Primary event-based -md-invite slugs
   ...Object.fromEntries(
     Object.entries(TEMPLATE_SHORT_SLUGS).map(([templateId, slug]) => [slug, templateId])
   ),
-  // Additional friendly -md-invite aliases
-  'ginkgo-md-invite': 'ginkgo-silk-veil',
-  'mehndi-md-invite': 'luxury-mehendi-backdrop',
-  'emerald-mehendi-md-invite': 'regal-emerald-gold-mehndi',
+  // Additional friendly event aliases
+  'shadi-md-invite': 'firefly-classic-pearl',
+  'dawat-md-invite': 'ginkgo-organza-ribbon',
+  'royal-md-invite': 'royal-wedding-heritage-hall',
+  'palace-md-invite': 'palace-gate-opening',
+  // Legacy color / older slugs kept for full backward compatibility
+  'maroon-md-invite': 'maroon-moonlight-heirloom',
+  'navy-md-invite': 'midnight-moonlight-heirloom',
   'midnight-md-invite': 'midnight-moonlight-heirloom',
-  // Legacy -invite slugs & short aliases for full backward compatibility
-  'wedding-invite': 'firefly-classic-pearl',
+  'emerald-md-invite': 'regal-emerald-gold-mehndi',
+  'emerald-mehendi-md-invite': 'regal-emerald-gold-mehndi',
+  'sage-md-invite': 'ginkgo-silk-veil',
+  'ginkgo-md-invite': 'ginkgo-silk-veil',
+  'pearl-md-invite': 'ginkgo-organza-ribbon',
+  'velvet-md-invite': 'burgundy-velvet-royal',
+  'rosegold-md-invite': 'rose-gold-blush-royal',
+  'wedding-invite': 'maroon-moonlight-heirloom',
   'maroon-invite': 'maroon-moonlight-heirloom',
   'navy-invite': 'midnight-moonlight-heirloom',
   'midnight-invite': 'midnight-moonlight-heirloom',
@@ -42,18 +51,18 @@ const SLUG_TO_TEMPLATE_ID: Record<string, string> = {
   'emerald-invite': 'regal-emerald-gold-mehndi',
   'sage-invite': 'ginkgo-silk-veil',
   'pearl-invite': 'ginkgo-organza-ribbon',
-  'nikah-invite': 'pakistani-wedding-heritage',
+  'nikah-invite': 'ginkgo-silk-veil',
   'velvet-invite': 'burgundy-velvet-royal',
   'royal-invite': 'royal-wedding-heritage-hall',
   'palace-invite': 'palace-gate-opening',
   'rosegold-invite': 'rose-gold-blush-royal',
-  'wedding': 'firefly-classic-pearl',
+  'wedding': 'maroon-moonlight-heirloom',
   'milad': 'mehfil-e-milad',
   'mehendi': 'luxury-mehendi-backdrop',
   'mehndi': 'luxury-mehendi-backdrop',
-  'maroon': 'maroon-moonlight-heirloom',
-  'navy': 'midnight-moonlight-heirloom',
-  'nikah': 'pakistani-wedding-heritage',
+  'barat': 'midnight-moonlight-heirloom',
+  'nikah': 'ginkgo-silk-veil',
+  'walima': 'pakistani-wedding-heritage',
 };
 
 export function getShortSlugForTemplate(templateId: string): string {
