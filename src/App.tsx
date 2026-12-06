@@ -25,19 +25,78 @@ import {
 } from './utils/share';
 
 export default function App() {
-  const defaultInvite =
-    SAMPLE_INVITATIONS.find((s) => s.id === 'demo-maroon-daniyal-maham') ||
-    SAMPLE_INVITATIONS.find((s) => s.id === 'demo-daniyal-maham') ||
-    BENCHMARK_INVITATION;
-  const defaultTemplate =
-    getTemplateById('maroon-moonlight-heirloom') || getTemplateById(defaultInvite.templateId);
+  const resolveInitialRouteState = () => {
+    const fallbackInvite =
+      SAMPLE_INVITATIONS.find((s) => s.id === 'demo-maroon-daniyal-maham') ||
+      SAMPLE_INVITATIONS.find((s) => s.id === 'demo-daniyal-maham') ||
+      BENCHMARK_INVITATION;
+    const fallbackTemplate =
+      getTemplateById('maroon-moonlight-heirloom') || getTemplateById(fallbackInvite.templateId);
 
-  const [currentPage, setCurrentPage] = useState<string>('home');
+    if (typeof window === 'undefined') {
+      return { page: 'home', invitation: fallbackInvite, template: fallbackTemplate };
+    }
+
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const pageParam = params.get('page');
+      const templateParam = params.get('template');
+      const inviteIdParam = params.get('i') || params.get('id');
+      const slugTemplateId = resolveTemplateIdFromPath(window.location.pathname);
+      const resolvedTemplateId = slugTemplateId || templateParam;
+
+      let resolvedTemplate = fallbackTemplate;
+      let resolvedInvitation = fallbackInvite;
+
+      if (resolvedTemplateId) {
+        resolvedTemplate = getTemplateById(resolvedTemplateId);
+        const matchingSample = SAMPLE_INVITATIONS.find((s) => s.templateId === resolvedTemplateId);
+        resolvedInvitation = matchingSample
+          ? { ...matchingSample }
+          : { ...fallbackInvite, templateId: resolvedTemplateId };
+      }
+
+      if (inviteIdParam) {
+        const allSaved = getSavedInvitations();
+        const foundInvite =
+          allSaved.find((i) => i.id === inviteIdParam) ||
+          SAMPLE_INVITATIONS.find((i) => i.id === inviteIdParam);
+        if (foundInvite) {
+          resolvedInvitation = foundInvite;
+          resolvedTemplate = getTemplateById(foundInvite.templateId);
+        }
+      }
+
+      if (slugTemplateId || pageParam === 'invite') {
+        return { page: 'invite', invitation: resolvedInvitation, template: resolvedTemplate };
+      }
+      if (pageParam) {
+        return { page: pageParam, invitation: resolvedInvitation, template: resolvedTemplate };
+      }
+
+      const savedDraft = getCurrentDraft();
+      if (savedDraft) {
+        return {
+          page: 'home',
+          invitation: savedDraft,
+          template: getTemplateById(savedDraft.templateId),
+        };
+      }
+    } catch (e) {
+      console.warn('Initial route parse error', e);
+    }
+
+    return { page: 'home', invitation: fallbackInvite, template: fallbackTemplate };
+  };
+
+  const initialRoute = resolveInitialRouteState();
+
+  const [currentPage, setCurrentPage] = useState<string>(initialRoute.page);
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
-  const [currentInvitation, setCurrentInvitation] = useState<InvitationData>(defaultInvite);
-  const [selectedTemplate, setSelectedTemplate] = useState<InvitationTemplate>(defaultTemplate);
+  const [currentInvitation, setCurrentInvitation] = useState<InvitationData>(initialRoute.invitation);
+  const [selectedTemplate, setSelectedTemplate] = useState<InvitationTemplate>(initialRoute.template);
 
-  // Check short invite URL path (/wedding-invite, /maroon-invite, /mehendi-invite, /milad-invite) or query params
+  // Sync on browser back/forward navigation
   useEffect(() => {
     const syncFromUrl = () => {
       try {
@@ -55,6 +114,8 @@ export default function App() {
           const matchingSample = SAMPLE_INVITATIONS.find((s) => s.templateId === resolvedTemplateId);
           if (matchingSample) {
             setCurrentInvitation(matchingSample);
+          } else {
+            setCurrentInvitation((prev) => ({ ...prev, templateId: resolvedTemplateId }));
           }
         }
 
@@ -75,18 +136,12 @@ export default function App() {
           setCurrentPage(pageParam);
         } else {
           setCurrentPage('home');
-          const savedDraft = getCurrentDraft();
-          if (savedDraft) {
-            setCurrentInvitation(savedDraft);
-            setSelectedTemplate(getTemplateById(savedDraft.templateId));
-          }
         }
       } catch (e) {
         console.warn('URL parsing error', e);
       }
     };
 
-    syncFromUrl();
     window.addEventListener('popstate', syncFromUrl);
     return () => window.removeEventListener('popstate', syncFromUrl);
   }, []);

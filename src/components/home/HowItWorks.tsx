@@ -33,7 +33,7 @@ export const HowItWorks: React.FC<HowItWorksProps> = ({ className = '' }) => {
       step: '04',
       title: 'Share Short Link & Track RSVPs',
       description:
-        'Send clean short invite links (/wedding-invite, /maroon-invite, /milad-invite) on WhatsApp and receive guest RSVPs instantly.',
+        'Send clean short invite links (/wedding-md-invite, /mehendi-md-invite, /milad-md-invite) on WhatsApp and receive guest RSVPs instantly.',
       icon: Share2,
     },
   ];

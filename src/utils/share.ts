@@ -2,50 +2,62 @@ import { InvitationData } from '../types';
 
 /**
  * Clean, short shareable URL slugs for every invitation template.
- * Produces short links like:
- *   /wedding-invite, /maroon-invite, /navy-invite, /mehendi-invite, /milad-invite
+ * Produces short links matching each template event type:
+ *   /wedding-md-invite, /maroon-md-invite, /navy-md-invite, /mehendi-md-invite, /milad-md-invite
  */
 export const TEMPLATE_SHORT_SLUGS: Record<string, string> = {
-  'firefly-classic-pearl': 'wedding-invite',
-  'maroon-moonlight-heirloom': 'maroon-invite',
-  'midnight-moonlight-heirloom': 'navy-invite',
-  'mehfil-e-milad': 'milad-invite',
-  'luxury-mehendi-backdrop': 'mehendi-invite',
-  'regal-emerald-gold-mehndi': 'emerald-invite',
-  'ginkgo-silk-veil': 'sage-invite',
-  'ginkgo-organza-ribbon': 'pearl-invite',
-  'pakistani-wedding-heritage': 'nikah-invite',
-  'burgundy-velvet-royal': 'velvet-invite',
-  'royal-wedding-heritage-hall': 'royal-invite',
-  'palace-gate-opening': 'palace-invite',
-  'rose-gold-blush-royal': 'rosegold-invite',
+  'firefly-classic-pearl': 'wedding-md-invite',
+  'maroon-moonlight-heirloom': 'maroon-md-invite',
+  'midnight-moonlight-heirloom': 'navy-md-invite',
+  'mehfil-e-milad': 'milad-md-invite',
+  'luxury-mehendi-backdrop': 'mehendi-md-invite',
+  'regal-emerald-gold-mehndi': 'emerald-md-invite',
+  'ginkgo-silk-veil': 'sage-md-invite',
+  'ginkgo-organza-ribbon': 'pearl-md-invite',
+  'pakistani-wedding-heritage': 'nikah-md-invite',
+  'burgundy-velvet-royal': 'velvet-md-invite',
+  'royal-wedding-heritage-hall': 'royal-md-invite',
+  'palace-gate-opening': 'palace-md-invite',
+  'rose-gold-blush-royal': 'rosegold-md-invite',
 };
 
 const SLUG_TO_TEMPLATE_ID: Record<string, string> = {
+  // Primary -md-invite slugs
   ...Object.fromEntries(
     Object.entries(TEMPLATE_SHORT_SLUGS).map(([templateId, slug]) => [slug, templateId])
   ),
-  // Friendly short aliases (including space-encoded or hyphenless variants)
-  'wedding': 'firefly-classic-pearl',
-  'wedding invite': 'firefly-classic-pearl',
-  'mehendi': 'luxury-mehendi-backdrop',
-  'mehendi invite': 'luxury-mehendi-backdrop',
-  'mehndi': 'luxury-mehendi-backdrop',
-  'mehndi-invite': 'luxury-mehendi-backdrop',
-  'mehndi invite': 'luxury-mehendi-backdrop',
-  'milad': 'mehfil-e-milad',
-  'milad invite': 'mehfil-e-milad',
-  'maroon': 'maroon-moonlight-heirloom',
-  'maroon invite': 'maroon-moonlight-heirloom',
-  'navy': 'midnight-moonlight-heirloom',
-  'navy invite': 'midnight-moonlight-heirloom',
-  'midnight': 'midnight-moonlight-heirloom',
+  // Additional friendly -md-invite aliases
+  'ginkgo-md-invite': 'ginkgo-silk-veil',
+  'mehndi-md-invite': 'luxury-mehendi-backdrop',
+  'emerald-mehendi-md-invite': 'regal-emerald-gold-mehndi',
+  'midnight-md-invite': 'midnight-moonlight-heirloom',
+  // Legacy -invite slugs & short aliases for full backward compatibility
+  'wedding-invite': 'firefly-classic-pearl',
+  'maroon-invite': 'maroon-moonlight-heirloom',
+  'navy-invite': 'midnight-moonlight-heirloom',
   'midnight-invite': 'midnight-moonlight-heirloom',
+  'milad-invite': 'mehfil-e-milad',
+  'mehendi-invite': 'luxury-mehendi-backdrop',
+  'mehndi-invite': 'luxury-mehendi-backdrop',
+  'emerald-invite': 'regal-emerald-gold-mehndi',
+  'sage-invite': 'ginkgo-silk-veil',
+  'pearl-invite': 'ginkgo-organza-ribbon',
+  'nikah-invite': 'pakistani-wedding-heritage',
+  'velvet-invite': 'burgundy-velvet-royal',
+  'royal-invite': 'royal-wedding-heritage-hall',
+  'palace-invite': 'palace-gate-opening',
+  'rosegold-invite': 'rose-gold-blush-royal',
+  'wedding': 'firefly-classic-pearl',
+  'milad': 'mehfil-e-milad',
+  'mehendi': 'luxury-mehendi-backdrop',
+  'mehndi': 'luxury-mehendi-backdrop',
+  'maroon': 'maroon-moonlight-heirloom',
+  'navy': 'midnight-moonlight-heirloom',
   'nikah': 'pakistani-wedding-heritage',
 };
 
 export function getShortSlugForTemplate(templateId: string): string {
-  return TEMPLATE_SHORT_SLUGS[templateId] || 'wedding-invite';
+  return TEMPLATE_SHORT_SLUGS[templateId] || 'wedding-md-invite';
 }
 
 export function resolveTemplateIdFromPath(pathname: string): string | null {
@@ -55,9 +67,13 @@ export function resolveTemplateIdFromPath(pathname: string): string | null {
   } catch {
     decoded = pathname;
   }
-  const cleaned = decoded.replace(/^\/+|\/+$/g, '').toLowerCase();
-  if (!cleaned) return null;
-  return SLUG_TO_TEMPLATE_ID[cleaned] || null;
+  const normalized = decoded
+    .replace(/^\/+|\/+$/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+  if (!normalized) return null;
+  return SLUG_TO_TEMPLATE_ID[normalized] || null;
 }
 
 export function generateShareUrl(invitation: InvitationData): string {
@@ -86,10 +102,12 @@ export async function copyTextToClipboard(text: string): Promise<boolean> {
       textarea.setAttribute('readonly', '');
       textarea.style.position = 'fixed';
       textarea.style.left = '-9999px';
+      textarea.style.top = '0';
       textarea.style.opacity = '0';
       document.body.appendChild(textarea);
       textarea.focus();
       textarea.select();
+      textarea.setSelectionRange(0, text.length);
       const ok = document.execCommand('copy');
       document.body.removeChild(textarea);
       return ok;
@@ -164,4 +182,3 @@ export function getStudioWhatsAppUrl(message?: string): string {
     text
   )}`;
 }
-

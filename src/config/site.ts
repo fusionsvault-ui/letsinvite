@@ -67,7 +67,7 @@ export const SITE_CONFIG = {
         'Personalized couple names & family card',
         'Venue card with Google Maps directions',
         'Program timeline & countdown timer',
-        'Short shareable link (/wedding-invite)',
+        'Short shareable link (/wedding-md-invite)',
       ],
     },
     {

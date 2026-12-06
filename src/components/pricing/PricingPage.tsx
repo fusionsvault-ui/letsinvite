@@ -19,7 +19,7 @@ export const PricingPage: React.FC<PricingPageProps> = ({ onSelectPlan, classNam
     },
     {
       q: 'How do I share the invitation with guests?',
-      a: 'We generate clean, short shareable links like /wedding-invite, /maroon-invite, /mehendi-invite, or /milad-invite with instant one-click WhatsApp formatting.',
+      a: 'We generate clean, short shareable links like /wedding-md-invite, /maroon-md-invite, /mehendi-md-invite, or /milad-md-invite with instant one-click WhatsApp formatting.',
     },
     {
       q: 'What is included in the Custom Price option?',
