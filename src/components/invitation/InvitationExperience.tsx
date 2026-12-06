@@ -109,6 +109,7 @@ interface StationeryHeroTextBlockProps {
   invitation: InvitationData;
   template?: InvitationTemplate;
   showInvitationText: boolean;
+  isHeroTextReady: boolean;
   scrollToContent: () => void;
 }
 
@@ -116,6 +117,7 @@ const StationeryHeroTextBlock: React.FC<StationeryHeroTextBlockProps> = ({
   invitation,
   template,
   showInvitationText,
+  isHeroTextReady,
   scrollToContent,
 }) => {
   const isPearlHeirloom = template?.id === 'firefly-classic-pearl';
@@ -953,36 +955,61 @@ const StationeryHeroTextBlock: React.FC<StationeryHeroTextBlockProps> = ({
           )}
         </div>
 
-        {/* Subtle Scroll Down indicator at the very bottom edge outside the frame */}
-        <div className="absolute bottom-[2.5%] left-0 right-0 flex justify-center items-center pointer-events-auto">
-          <button
-            onClick={scrollToContent}
-            type="button"
-            className={`flex flex-col items-center gap-0.5 cursor-pointer transition-opacity duration-700 hover:brightness-125 active:scale-95 ${
-              showInvitationText ? (isMoonlightHeirloom ? 'opacity-90 hover:opacity-100' : 'opacity-70 hover:opacity-100') : 'opacity-0 pointer-events-none'
-            }`}
-            aria-label="Scroll down to view full invitation details"
-          >
-            <span
-              style={{
-                fontFamily: '"Jost", sans-serif',
-                fontSize: 'clamp(8px, calc(2.2 * var(--card-cqw, 1cqw)), 10px)',
-                fontWeight: isMoonlightHeirloom ? 700 : 500,
-                letterSpacing: '0.18em',
-                color: isMidnightMoonlight ? '#0B2240' : isMaroonMoonlight ? '#4A1522' : labelColor,
-                textShadow: isMoonlightHeirloom
-                  ? '0 1px 4px rgba(255, 246, 229, 0.95)'
-                  : letterpressShadow,
-              }}
-            >
-              SCROLL DOWN
-            </span>
-            <ChevronDown
-              className="w-3 h-3 animate-bounce"
-              style={{ color: isMidnightMoonlight ? '#0B2240' : isMaroonMoonlight ? '#4A1522' : labelColor }}
-            />
-          </button>
-        </div>
+        {/* Prominent Jumping Scroll Down pill revealed right after all hero text arrives */}
+        {(() => {
+          const pillStyle = isMidnightMoonlight
+            ? { bg: 'rgba(11, 32, 60, 0.92)', border: '#F6D68A', text: '#FFF6E5', icon: '#F6D68A' }
+            : isMaroonMoonlight
+            ? { bg: 'rgba(43, 9, 18, 0.92)', border: '#F6D68A', text: '#FFF6E5', icon: '#F6D68A' }
+            : isMehendiBackdrop
+            ? { bg: 'rgba(5, 35, 23, 0.92)', border: '#F5D061', text: '#FFE68C', icon: '#F5D061' }
+            : isMilad
+            ? { bg: 'rgba(54, 26, 41, 0.92)', border: '#C59D58', text: '#FFFDF8', icon: '#F3D38A' }
+            : isPearlHeirloom
+            ? { bg: 'rgba(69, 40, 58, 0.92)', border: '#E4D2DC', text: '#FFFDF8', icon: '#F5DCEB' }
+            : isSageGinkgo
+            ? { bg: 'rgba(45, 56, 40, 0.92)', border: '#C8D0B6', text: '#F9FAF5', icon: '#E2E8D4' }
+            : isMehndiLight
+            ? { bg: 'rgba(20, 56, 33, 0.92)', border: '#D4AF37', text: '#FFF8E1', icon: '#F5D061' }
+            : { bg: 'rgba(24, 16, 14, 0.9)', border: '#E8C98B', text: '#FFF6E5', icon: '#F5D061' };
+
+          const visible = showInvitationText && isHeroTextReady;
+
+          return (
+            <div className="absolute bottom-[2%] left-0 right-0 flex justify-center items-center pointer-events-none z-30">
+              <button
+                onClick={scrollToContent}
+                type="button"
+                className={`inline-flex items-center gap-2 px-4 py-1.5 rounded-full border-2 shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md transition-all duration-500 cursor-pointer hover:scale-105 active:scale-95 ${
+                  visible
+                    ? 'opacity-100 translate-y-0 pointer-events-auto animate-bounce'
+                    : 'opacity-0 translate-y-3 pointer-events-none'
+                }`}
+                style={{
+                  backgroundColor: pillStyle.bg,
+                  borderColor: pillStyle.border,
+                }}
+                aria-label="Scroll down to view full invitation details"
+              >
+                <span
+                  style={{
+                    fontFamily: '"Jost", sans-serif',
+                    fontSize: 'clamp(9.5px, calc(2.6 * var(--card-cqw, 1cqw)), 11.5px)',
+                    fontWeight: 700,
+                    letterSpacing: '0.2em',
+                    color: pillStyle.text,
+                  }}
+                >
+                  SCROLL DOWN
+                </span>
+                <ChevronDown
+                  className="w-4 h-4 shrink-0"
+                  style={{ color: pillStyle.icon }}
+                />
+              </button>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
@@ -1166,22 +1193,24 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
   const activeTrackTitle = template.suggestedMusic || musicConfig.trackTitle;
   const activeMusicMood = template.musicMood || musicConfig.mood;
 
-  // Playback & Timing state:
-  // 1. Initial load: PAUSED with first frame poster visible WITHOUT BLUR
-  // 2. Visitor presses Play to start -> Starts video and audio together
-  // 3. During video playback: scrolling is LOCKED (full screen, no scroll)
-  // 4. Text reveals EXACTLY 3 seconds before video ends: max(0, duration - 3)
-  // 5. Wedding soundtrack loops continuously in the background
+  // Skip leading quiet intro on "Ali Kay Sath Hai Zehra Ki Shadi" so vocal/melody syncs tightly with opening animation
+  const audioStartOffset = useMemo(() => {
+    return activeAudioSrc && activeAudioSrc.includes('ali_kay_sath_hai_zehra_ki_shadi')
+      ? 3.5
+      : 0;
+  }, [activeAudioSrc]);
+
+  // Playback & Timing state
   const [hasStarted, setHasStarted] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [showInvitationText, setShowInvitationText] = useState(false);
+  const [isHeroTextReady, setIsHeroTextReady] = useState(false);
   const [videoEnded, setVideoEnded] = useState(false);
   const [videoDuration, setVideoDuration] = useState<number>(10);
   const [videoError, setVideoError] = useState(false);
   const [, setAudioError] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [volume, setVolume] = useState(0.88);
-  // View mode: 'fill' (immersive edge-to-edge full screen) vs 'fit' (complete uncropped video with all characters)
   const [viewMode, setViewMode] = useState<'fill' | 'fit'>('fill');
 
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -1189,15 +1218,25 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const cardSectionRef = useRef<HTMLDivElement | null>(null);
 
-  // User explicitly instructed: "SCROLL LOCK K SATH NAHI CHALANA THA"
-  // Keep scrolling free, natural, and never blocked at any time!
-  const isScrollLocked = false;
+  // Unlock scrolling strictly after hero card text has appeared
+  const isScrollLocked = !isHeroTextReady;
+
+  useEffect(() => {
+    if (!showInvitationText) {
+      setIsHeroTextReady(false);
+      return;
+    }
+    const timer = setTimeout(() => {
+      setIsHeroTextReady(true);
+    }, 950);
+    return () => clearTimeout(timer);
+  }, [showInvitationText]);
 
   useEffect(() => {
     if (onScrollLockChange) {
-      onScrollLockChange(false);
+      onScrollLockChange(isScrollLocked);
     }
-  }, [onScrollLockChange]);
+  }, [isScrollLocked, onScrollLockChange]);
 
   // Ensure iOS Safari WebKit playsinline and muted attributes are set on DOM element
   useEffect(() => {
@@ -1215,6 +1254,7 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
     setHasStarted(false);
     setIsPlaying(false);
     setShowInvitationText(false);
+    setIsHeroTextReady(false);
     setVideoEnded(false);
     setVideoError(false);
     setAudioError(false);
@@ -1225,12 +1265,12 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
     }
     if (audioRef.current) {
       audioRef.current.pause();
-      audioRef.current.currentTime = 0;
+      audioRef.current.currentTime = audioStartOffset;
     }
     if (containerRef.current) {
       containerRef.current.scrollTop = 0;
     }
-  }, [template.id, template.videoPath]);
+  }, [template.id, template.videoPath, audioStartOffset]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -1252,8 +1292,10 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
   const handleStartPlayback = useCallback(() => {
     setHasStarted(true);
     setShowInvitationText(false);
+    setIsHeroTextReady(false);
     setVideoEnded(false);
 
+    window.scrollTo({ top: 0, behavior: 'auto' });
     if (containerRef.current) {
       containerRef.current.scrollTop = 0;
     }
@@ -1284,9 +1326,10 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
       setIsPlaying(true);
     }
 
-    // Direct synchronous invocation on audio DOM element
+    // Direct synchronous invocation on audio DOM element from template's sync offset
     if (audioRef.current && hasAudio) {
-      audioRef.current.currentTime = 0;
+      audioRef.current.pause();
+      audioRef.current.currentTime = audioStartOffset;
       audioRef.current.loop = true;
       audioRef.current.muted = isMuted;
       audioRef.current.volume = isMuted ? 0 : volume;
@@ -1295,27 +1338,37 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
         try {
           const aPromise = audioRef.current.play();
           if (aPromise && typeof aPromise.then === 'function') {
-            aPromise.catch((err) => {
-              console.warn('Safari audio autoplay restricted until user un-mutes:', err);
-            });
+            aPromise
+              .then(() => {
+                if (
+                  audioStartOffset > 0 &&
+                  audioRef.current &&
+                  audioRef.current.currentTime < audioStartOffset - 0.3
+                ) {
+                  audioRef.current.currentTime = audioStartOffset;
+                }
+              })
+              .catch((err) => {
+                console.warn('Safari audio autoplay restricted until user un-mutes:', err);
+              });
           }
         } catch (err) {
           console.warn('Synchronous audio play error:', err);
         }
       }
     }
-  }, [hasAudio, isMuted, volume]);
+  }, [hasAudio, isMuted, volume, audioStartOffset]);
 
-  // Replay from beginning (0s): locks scroll and restarts video + keeps soundtrack looping
+  // Replay from beginning (0s): resets video AND cleanly restarts audio loop from start offset
   const handleReplay = useCallback(() => {
     setShowInvitationText(false);
+    setIsHeroTextReady(false);
     setVideoEnded(false);
     setHasStarted(true);
 
+    window.scrollTo({ top: 0, behavior: 'auto' });
     if (containerRef.current) {
-      containerRef.current.scrollTo({ top: 0, behavior: 'smooth' });
-    } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      containerRef.current.scrollTop = 0;
     }
 
     if (videoRef.current) {
@@ -1340,25 +1393,38 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
       setIsPlaying(true);
     }
 
+    // Stop previous audio completely and restart cleanly from start offset
     if (audioRef.current && hasAudio) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = audioStartOffset;
       audioRef.current.loop = true;
       audioRef.current.muted = isMuted;
       audioRef.current.volume = isMuted ? 0 : volume;
 
-      if (!isMuted && audioRef.current.paused) {
+      if (!isMuted) {
         try {
           const aPromise = audioRef.current.play();
           if (aPromise && typeof aPromise.then === 'function') {
-            aPromise.catch((err) => {
-              console.warn('Safari audio replay error:', err);
-            });
+            aPromise
+              .then(() => {
+                if (
+                  audioStartOffset > 0 &&
+                  audioRef.current &&
+                  audioRef.current.currentTime < audioStartOffset - 0.3
+                ) {
+                  audioRef.current.currentTime = audioStartOffset;
+                }
+              })
+              .catch((err) => {
+                console.warn('Safari audio replay error:', err);
+              });
           }
         } catch {
           // Ignore audio replay rejection
         }
       }
     }
-  }, [hasAudio, isMuted, volume]);
+  }, [hasAudio, isMuted, volume, audioStartOffset]);
 
   // Precise time synchronization & bespoke text reveal
   const handleTimeUpdate = () => {
@@ -1383,13 +1449,13 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
     }
   };
 
-  // Video reaches natural conclusion: unlocks scrolling, keeps romantic music looping
+  // Video reaches natural conclusion: unlocks scrolling after text appears, keeps music looping
   const handleVideoEnded = () => {
     setVideoEnded(true);
     setIsPlaying(false);
     setShowInvitationText(true);
+    setIsHeroTextReady(true);
 
-    // For the user-selected romantic music, it continues looping forever in the background!
     if (audioRef.current && hasAudio) {
       audioRef.current.loop = true;
       if (!isMuted && audioRef.current.paused) {
@@ -1405,6 +1471,9 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
   const handleVideoPlay = () => {
     setIsPlaying(true);
     if (audioRef.current && hasAudio && audioRef.current.paused && !isMuted) {
+      if (audioRef.current.currentTime < audioStartOffset) {
+        audioRef.current.currentTime = audioStartOffset;
+      }
       audioRef.current.play().catch(() => {});
     }
   };
@@ -1412,7 +1481,6 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
   const handleVideoPause = () => {
     if (!videoEnded) {
       setIsPlaying(false);
-      // For benchmark template, music can continue softly or pause
     }
   };
 
@@ -1429,16 +1497,15 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
       audioRef.current.muted = nextMuted;
       if (!nextMuted) {
         audioRef.current.volume = volume;
-        // If video is currently playing, start the audio in sync
         if (isPlaying && audioRef.current.paused && !videoEnded) {
           if (videoRef.current) {
-            audioRef.current.currentTime = videoRef.current.currentTime;
+            audioRef.current.currentTime = videoRef.current.currentTime + audioStartOffset;
           }
           audioRef.current.play().catch((err) => console.warn('Unmute play error:', err));
         }
       }
     }
-  }, [isMuted, isPlaying, videoEnded, volume]);
+  }, [isMuted, isPlaying, videoEnded, volume, audioStartOffset]);
 
   // Volume slider adjustment
   const handleVolumeChange = useCallback((newVol: number) => {
@@ -1463,6 +1530,7 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
       const endTimer = setTimeout(() => {
         setVideoEnded(true);
         setIsPlaying(false);
+        setIsHeroTextReady(true);
         if (audioRef.current && !hasAudio) {
           audioRef.current.pause();
           audioRef.current.currentTime = 0;
@@ -1478,10 +1546,13 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
 
   const scrollToContent = () => {
     setShowInvitationText(true);
-    setVideoEnded(true); // Release scroll lock immediately when user taps scroll down
-    if (cardSectionRef.current) {
-      cardSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+    setIsHeroTextReady(true);
+    setVideoEnded(true);
+    setTimeout(() => {
+      if (cardSectionRef.current) {
+        cardSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 30);
   };
 
   // Resolve custom typography per template
@@ -1615,10 +1686,26 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
           loop={true}
           muted={isMuted}
           playsInline
+          onLoadedMetadata={() => {
+            if (
+              !hasStarted &&
+              audioStartOffset > 0 &&
+              audioRef.current &&
+              audioRef.current.currentTime < audioStartOffset
+            ) {
+              audioRef.current.currentTime = audioStartOffset;
+            }
+          }}
+          onTimeUpdate={(e) => {
+            const audioEl = e.currentTarget;
+            if (hasStarted && audioStartOffset > 0 && audioEl.currentTime < audioStartOffset - 0.25) {
+              audioEl.currentTime = audioStartOffset;
+            }
+          }}
           onEnded={() => {
-            // Safari iOS audio loop fallback: restarts seamlessly when loop event is interrupted
+            // Safari iOS audio loop fallback: restarts cleanly from start offset
             if (audioRef.current && hasAudio && !isMuted) {
-              audioRef.current.currentTime = 0;
+              audioRef.current.currentTime = audioStartOffset;
               audioRef.current.play().catch(() => {});
             }
           }}
@@ -1861,6 +1948,7 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
             invitation={invitation}
             template={template}
             showInvitationText={showInvitationText}
+            isHeroTextReady={isHeroTextReady}
             scrollToContent={scrollToContent}
           />
         ) : (
@@ -2037,38 +2125,44 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
             </div>
 
             {/* -----------------------------------------------------------------
-                D. BOTTOM SCROLL PROMPT: "SCROLL DOWN \/"
-                (Revealed alongside the invitation text, sits right on the seamless transition zone)
+                D. BOTTOM SCROLL PROMPT: Prominent Jumping Pill
+                (Revealed once all hero card text finishes appearing)
                ----------------------------------------------------------------- */}
             <div
-              className={`relative z-20 flex flex-col items-center pb-8 sm:pb-6 transition-all duration-1000 ease-out ${
-                showInvitationText
-                  ? 'opacity-100 translate-y-0'
+              className={`relative z-30 flex flex-col items-center pb-7 sm:pb-5 transition-all duration-700 ease-out ${
+                showInvitationText && isHeroTextReady
+                  ? 'opacity-100 translate-y-0 pointer-events-auto'
                   : 'opacity-0 translate-y-4 pointer-events-none'
               }`}
             >
               <button
                 onClick={scrollToContent}
                 type="button"
-                className="flex flex-col items-center gap-1.5 hover:brightness-125 transition-all cursor-pointer group active:scale-95"
+                className={`inline-flex items-center gap-2 px-5 py-2 rounded-full border-2 shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-md transition-transform hover:scale-105 active:scale-95 cursor-pointer ${
+                  showInvitationText && isHeroTextReady ? 'animate-bounce' : ''
+                }`}
+                style={{
+                  backgroundColor: isMehendiBackdrop
+                    ? 'rgba(5, 35, 23, 0.92)'
+                    : isLightCard
+                    ? 'rgba(66, 27, 36, 0.92)'
+                    : 'rgba(20, 12, 10, 0.88)',
+                  borderColor: isMehendiBackdrop ? '#F5D061' : '#E8C98B',
+                }}
                 aria-label="Scroll down to view full wedding ceremony details"
               >
                 <span
-                  className={`${kickerFontClass} text-[10px] sm:text-xs tracking-[0.28em] uppercase font-bold ${textShadowSubtle} group-hover:scale-105 transition-transform`}
-                  style={{ color: kickerColor }}
+                  className={`${kickerFontClass} text-[10px] sm:text-xs tracking-[0.22em] uppercase font-bold`}
+                  style={{
+                    color: isMehendiBackdrop ? '#FFE68C' : '#FFF6E5',
+                  }}
                 >
                   SCROLL DOWN
                 </span>
-                <div
-                  className={`w-8 h-8 rounded-full border border-current/30 flex items-center justify-center shadow-lg group-hover:border-current transition-colors ${
-                    isLightCard ? 'bg-white/60 backdrop-blur-xs' : 'bg-black/40 backdrop-blur-xs'
-                  }`}
-                >
-                  <ChevronDown
-                    className="w-4 h-4 animate-bounce"
-                    style={{ color: kickerColor }}
-                  />
-                </div>
+                <ChevronDown
+                  className="w-4 h-4 shrink-0"
+                  style={{ color: isMehendiBackdrop ? '#F5D061' : '#E8C98B' }}
+                />
               </button>
             </div>
           </>

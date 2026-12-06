@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { MessageCircle } from 'lucide-react';
+import { MessageCircle, Home } from 'lucide-react';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { Hero } from './components/home/Hero';
@@ -294,11 +294,22 @@ export default function App() {
         {/* SPECIAL ROUTE: DIRECT GUEST INVITATION PAGE */}
         {currentPage === 'invite' && (
           <div
-            className="w-full min-h-screen"
+            className="relative w-full min-h-screen"
             style={{
               backgroundColor: selectedTemplate.themeColors.background || '#15100e',
             }}
           >
+            {/* Floating Home button so guests on direct invite links can visit the main site */}
+            <button
+              onClick={() => handleNavigate('home')}
+              type="button"
+              aria-label="Go to Let's Invite Homepage"
+              className="fixed top-4 left-4 z-40 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-black/70 hover:bg-black/90 text-[#FFF6E5] hover:text-white text-xs font-semibold shadow-xl backdrop-blur-md border border-white/25 transition-all cursor-pointer active:scale-95"
+            >
+              <Home className="w-3.5 h-3.5 text-[#E8C98B]" />
+              <span>Home</span>
+            </button>
+
             <InvitationExperience
               invitation={currentInvitation}
               template={selectedTemplate}

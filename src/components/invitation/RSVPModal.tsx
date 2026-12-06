@@ -21,7 +21,6 @@ export const RSVPModal: React.FC<RSVPModalProps> = ({
   const [emailOrPhone, setEmailOrPhone] = useState('');
   const [attending, setAttending] = useState<'attending' | 'regretfully_declining'>('attending');
   const [guestCount, setGuestCount] = useState(2);
-  const [dietaryOrNotes, setDietaryOrNotes] = useState('Halal');
   const [wishesMessage, setWishesMessage] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [error, setError] = useState('');
@@ -43,7 +42,7 @@ export const RSVPModal: React.FC<RSVPModalProps> = ({
         emailOrPhone: emailOrPhone.trim(),
         attending,
         guestCount: attending === 'attending' ? guestCount : 0,
-        dietaryOrNotes,
+        dietaryOrNotes: '',
         wishesMessage: wishesMessage.trim(),
       });
       setIsSubmitted(true);
@@ -172,42 +171,22 @@ export const RSVPModal: React.FC<RSVPModalProps> = ({
             </div>
 
             {attending === 'attending' && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
                 {/* Guest Count */}
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#695347] mb-1.5">
-                    Guests Attending
-                  </label>
-                  <select
-                    value={guestCount}
-                    onChange={(e) => setGuestCount(Number(e.target.value))}
-                    className="w-full px-3 py-2.5 rounded-xl border border-[#d8c3b4] bg-white text-[#392922] font-lora text-sm focus:outline-hidden focus:ring-2 focus:ring-[#864e3c]/40"
-                  >
-                    <option value={1}>1 Guest (Just me)</option>
-                    <option value={2}>2 Guests</option>
-                    <option value={3}>3 Guests</option>
-                    <option value={4}>4 Guests</option>
-                    <option value={5}>5+ Guests (Family)</option>
-                  </select>
-                </div>
-
-                {/* Dietary */}
-                <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#695347] mb-1.5">
-                    Dietary Preference
-                  </label>
-                  <select
-                    value={dietaryOrNotes}
-                    onChange={(e) => setDietaryOrNotes(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-[#d8c3b4] bg-white text-[#392922] font-lora text-sm focus:outline-hidden focus:ring-2 focus:ring-[#864e3c]/40"
-                  >
-                    <option value="Halal">Halal (Standard)</option>
-                    <option value="Vegetarian">Vegetarian</option>
-                    <option value="Vegan">Vegan</option>
-                    <option value="Jain">Jain / No Onion Garlic</option>
-                    <option value="Gluten-Free">Gluten-Free</option>
-                  </select>
-                </div>
+                <label className="block text-xs font-semibold uppercase tracking-wider text-[#695347] mb-1.5">
+                  Guests Attending
+                </label>
+                <select
+                  value={guestCount}
+                  onChange={(e) => setGuestCount(Number(e.target.value))}
+                  className="w-full px-3 py-2.5 rounded-xl border border-[#d8c3b4] bg-white text-[#392922] font-lora text-sm focus:outline-hidden focus:ring-2 focus:ring-[#864e3c]/40"
+                >
+                  <option value={1}>1 Guest (Just me)</option>
+                  <option value={2}>2 Guests</option>
+                  <option value={3}>3 Guests</option>
+                  <option value={4}>4 Guests</option>
+                  <option value={5}>5+ Guests (Family)</option>
+                </select>
               </div>
             )}
 

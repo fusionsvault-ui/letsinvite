@@ -164,11 +164,24 @@ export function generateWhatsAppShareText(invitation: InvitationData, shareUrl: 
     ? `You are joyfully invited to celebrate our Mehendi ceremony.`
     : `We are delighted to invite you to celebrate our special day.`;
 
+  const cleanVenueName = (invitation.venueName || '').trim();
+  const cleanVenueAddress = (invitation.venueAddress || '').trim();
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+  let locationText = cleanVenueAddress || cleanVenueName;
+  if (cleanVenueName && cleanVenueAddress) {
+    if (norm(cleanVenueAddress).includes(norm(cleanVenueName))) {
+      locationText = cleanVenueAddress;
+    } else {
+      locationText = `${cleanVenueName}, ${cleanVenueAddress}`;
+    }
+  }
+
   return (
     `${heading}\n\n` +
     `${intro}\n\n` +
     `🗓 *Date:* ${dateFormatted}\n` +
-    `📍 *Venue:* ${invitation.venueName}, ${invitation.venueAddress}\n\n` +
+    `📍 *Venue:* ${locationText}\n\n` +
     `Kindly view our interactive digital invitation card and RSVP here:\n` +
     `${shareUrl}\n\n` +
     `_With love and prayers._`
