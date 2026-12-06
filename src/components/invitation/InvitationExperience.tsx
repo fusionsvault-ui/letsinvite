@@ -1733,9 +1733,9 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
 
 
 
-      {/* Small Replay button placed cleanly on side (never in the middle of the screen) */}
+      {/* Small Replay button placed cleanly at bottom-left (clear of all right-side actions) */}
       {(videoEnded || showInvitationText) && hasStarted && (
-        <div className="fixed bottom-6 right-5 z-40">
+        <div className="fixed bottom-5 left-4 z-40">
           <button
             onClick={handleReplay}
             type="button"

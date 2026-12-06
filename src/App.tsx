@@ -326,13 +326,13 @@ export default function App() {
       )}
 
       {/* Persistent Floating WhatsApp Chat Button (0321-2969353) across website pages */}
-      {currentPage !== 'invite' && (
+      {currentPage !== 'invite' && currentPage !== 'preview' && (
         <a
           href={floatingWhatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`Chat on WhatsApp (${STUDIO_WHATSAPP_DISPLAY})`}
-          className="fixed bottom-5 left-5 sm:left-auto sm:right-6 z-50 inline-flex items-center gap-2.5 px-4 sm:px-5 py-3 rounded-full bg-[#15803d] hover:bg-[#166534] text-white font-semibold text-xs sm:text-sm shadow-2xl border border-white/25 transition-all hover:scale-105 active:scale-95"
+          className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-2.5 px-4 sm:px-5 py-3 rounded-full bg-[#15803d] hover:bg-[#166534] text-white font-semibold text-xs sm:text-sm shadow-2xl border border-white/25 transition-all hover:scale-105 active:scale-95"
         >
           <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
           <span>WhatsApp Chat</span>
