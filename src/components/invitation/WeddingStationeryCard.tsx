@@ -1715,9 +1715,13 @@ export const WeddingStationeryCard: React.FC<WeddingStationeryCardProps> = ({
               Awaiting to Welcome You
             </p>
             <div className="space-y-1 font-lora text-sm sm:text-base font-medium leading-relaxed text-[#FFF6E5]">
+              <p>Muhammad Sadiq Rajani</p>
+              <p>Muhammad Jawed Rajani</p>
               <p>Aftab Alam Rajani</p>
+              <p>Dr Muhammad Asgher Rajani</p>
+              <p>Advocate Zain Rajani</p>
+              <p>Muhammad Abbas Rajani</p>
               <p>Muhammad Saif Rajani</p>
-              <p className="font-semibold text-[#F6D68A] pt-0.5">&amp; Rajani Family</p>
             </div>
             <div className="mt-3">
               <a

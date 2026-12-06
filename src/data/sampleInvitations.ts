@@ -239,7 +239,8 @@ export const SAMPLE_INVITATIONS: InvitationData[] = [
     ],
     musicEnabled: true,
     musicTrackTitle: 'Ali Kay Sath Hai Zehra Ki Shadi (Mir Hasan Mir)',
-    customNotes: 'Awaiting to welcome you: Aftab Alam Rajani, Muhammad Saif Rajani & Rajani family • 03218752603',
+    customNotes:
+      'Awaiting to welcome you: Muhammad Sadiq Rajani, Muhammad Jawed Rajani, Aftab Alam Rajani, Dr Muhammad Asgher Rajani, Advocate Zain Rajani, Muhammad Abbas Rajani, Muhammad Saif Rajani • 03218752603',
     createdAt: '2026-12-05T12:00:00Z',
     updatedAt: '2026-12-05T12:00:00Z',
   },
