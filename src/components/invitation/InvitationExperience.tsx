@@ -976,7 +976,7 @@ const StationeryHeroTextBlock: React.FC<StationeryHeroTextBlockProps> = ({
           const visible = showInvitationText && isHeroTextReady;
 
           return (
-            <div className="absolute bottom-[2%] left-0 right-0 flex justify-center items-center pointer-events-none z-30">
+            <div className="absolute bottom-[11.5%] sm:bottom-[9.5%] left-0 right-0 flex justify-center items-center pointer-events-none z-30">
               <button
                 onClick={scrollToContent}
                 type="button"
@@ -1208,10 +1208,51 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
   const [videoEnded, setVideoEnded] = useState(false);
   const [videoDuration, setVideoDuration] = useState<number>(10);
   const [videoError, setVideoError] = useState(false);
+  const [capturedEndFrame, setCapturedEndFrame] = useState<string | null>(null);
   const [, setAudioError] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [volume, setVolume] = useState(0.88);
   const [viewMode, setViewMode] = useState<'fill' | 'fit'>('fill');
+
+  // Dedicated high-resolution static last-frame images where available
+  const staticEndFrameSrc = useMemo(() => {
+    switch (template.id) {
+      case 'maroon-moonlight-heirloom':
+        return '/assets/backgrounds/maroon_wedding_bg.jpg';
+      case 'midnight-moonlight-heirloom':
+        return '/assets/backgrounds/midnight_wedding_bg.jpg';
+      case 'firefly-classic-pearl':
+        return '/assets/thumbnails/Firefly_end.jpg';
+      case 'mehfil-e-milad':
+        return '/assets/thumbnails/Milad_template_end.jpg';
+      case 'ginkgo-silk-veil':
+        return '/assets/thumbnails/Silk_veil_card.jpg';
+      case 'ginkgo-organza-ribbon':
+        return '/assets/thumbnails/Envelope_flap_card.jpg';
+      default:
+        return null;
+    }
+  }, [template.id]);
+
+  // Capture exact current last frame of video onto a persistent image so scrolling back up never shows first frame
+  const captureLastFrame = useCallback(() => {
+    const v = videoRef.current;
+    if (!v || v.readyState < 2 || v.videoWidth === 0 || v.videoHeight === 0) return;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = v.videoWidth;
+      canvas.height = v.videoHeight;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+      if (dataUrl && dataUrl.length > 100) {
+        setCapturedEndFrame(dataUrl);
+      }
+    } catch {
+      // Fall back to staticEndFrameSrc if canvas capture is restricted
+    }
+  }, []);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -1257,6 +1298,7 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
     setIsHeroTextReady(false);
     setVideoEnded(false);
     setVideoError(false);
+    setCapturedEndFrame(null);
     setAudioError(false);
 
     if (videoRef.current) {
@@ -1294,6 +1336,7 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
     setShowInvitationText(false);
     setIsHeroTextReady(false);
     setVideoEnded(false);
+    setCapturedEndFrame(null);
 
     window.scrollTo({ top: 0, behavior: 'auto' });
     if (containerRef.current) {
@@ -1364,6 +1407,7 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
     setShowInvitationText(false);
     setIsHeroTextReady(false);
     setVideoEnded(false);
+    setCapturedEndFrame(null);
     setHasStarted(true);
 
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -1449,8 +1493,9 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
     }
   };
 
-  // Video reaches natural conclusion: unlocks scrolling after text appears, keeps music looping
+  // Video reaches natural conclusion: capture final frame, unlock scrolling, keep music looping
   const handleVideoEnded = () => {
+    captureLastFrame();
     setVideoEnded(true);
     setIsPlaying(false);
     setShowInvitationText(true);
@@ -1485,7 +1530,9 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
   };
 
   const handleVideoSeeked = () => {
-    // Video seeking
+    if (videoEnded) {
+      captureLastFrame();
+    }
   };
 
   // Toggle Mute / Unmute
@@ -1547,6 +1594,18 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
   const scrollToContent = () => {
     setShowInvitationText(true);
     setIsHeroTextReady(true);
+    if (!videoEnded && videoRef.current) {
+      const dur = videoRef.current.duration || videoDuration;
+      if (dur && !isNaN(dur)) {
+        try {
+          videoRef.current.pause();
+          videoRef.current.currentTime = Math.max(0, dur - 0.05);
+        } catch {
+          // Ignore seek errors
+        }
+      }
+    }
+    captureLastFrame();
     setVideoEnded(true);
     setTimeout(() => {
       if (cardSectionRef.current) {
@@ -1793,7 +1852,9 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
             <video
               ref={videoRef}
               src={template.videoPath}
-              poster={template.thumbnailPath}
+              poster={
+                (videoEnded && (staticEndFrameSrc || capturedEndFrame)) || template.thumbnailPath
+              }
               playsInline
               webkit-playsinline="true"
               x5-playsinline="true"
@@ -1816,26 +1877,24 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
             />
           )}
 
-          {/* Ultra-crisp end-frame canvas for Maroon & Midnight Moonlight Heirloom */}
-          {isMoonlightHeirloom && (videoEnded || videoError) && (
+          {/* Persistent Last-Frame Layer across ALL templates so scrolling down & back up never reverts to first frame */}
+          {(videoEnded || videoError) && (staticEndFrameSrc || capturedEndFrame) && (
             <img
-              src={
-                isMidnightMoonlight
-                  ? '/assets/backgrounds/midnight_wedding_bg.jpg'
-                  : '/assets/backgrounds/maroon_wedding_bg.jpg'
-              }
-              alt={
-                isMidnightMoonlight
-                  ? 'Midnight Navy Moonlight Stationery Frame'
-                  : 'Maroon Velvet Moonlight Stationery Frame'
-              }
+              src={staticEndFrameSrc || capturedEndFrame || template.thumbnailPath}
+              alt={`${template.title} Final Stationery Frame`}
               referrerPolicy="no-referrer"
-              className="absolute inset-y-0 left-1/2 -translate-x-1/2 z-[12] w-full h-full max-w-[min(100vw,calc(100dvh*9/16),460px)] object-cover object-center pointer-events-none select-none transition-opacity duration-700 opacity-100"
+              className={`absolute inset-y-0 left-1/2 -translate-x-1/2 z-[12] w-full h-full ${
+                template.aspectRatio === '9:16' || isStationeryTemplate
+                  ? 'max-w-[min(100vw,calc(100dvh*9/16),460px)] object-cover'
+                  : viewMode === 'fill'
+                  ? 'object-cover'
+                  : 'object-contain'
+              } object-center pointer-events-none select-none transition-opacity duration-500 opacity-100`}
             />
           )}
 
           {/* Fallback Graphic Simulation if video fails to decode */}
-          {videoError && !isMoonlightHeirloom && (
+          {videoError && !(staticEndFrameSrc || capturedEndFrame) && (
             <div className="relative z-10 w-full h-full flex items-center justify-center bg-radial from-[#351b14] via-[#21110c] to-[#120806]">
               <div
                 className={`absolute inset-0 ${
@@ -2125,11 +2184,11 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
             </div>
 
             {/* -----------------------------------------------------------------
-                D. BOTTOM SCROLL PROMPT: Prominent Jumping Pill
+                D. BOTTOM SCROLL PROMPT: Prominent Jumping Pill raised cleanly above corner buttons
                 (Revealed once all hero card text finishes appearing)
                ----------------------------------------------------------------- */}
             <div
-              className={`relative z-30 flex flex-col items-center pb-7 sm:pb-5 transition-all duration-700 ease-out ${
+              className={`relative z-30 flex flex-col items-center pb-20 sm:pb-16 transition-all duration-700 ease-out ${
                 showInvitationText && isHeroTextReady
                   ? 'opacity-100 translate-y-0 pointer-events-auto'
                   : 'opacity-0 translate-y-4 pointer-events-none'
