@@ -9,6 +9,8 @@ import {
   Calendar,
   Heart,
   Download,
+  Link2,
+  Check,
 } from 'lucide-react';
 import {
   getSavedInvitations,
@@ -17,7 +19,12 @@ import {
 } from '../../utils/storage';
 import { InvitationData, RSVPRecord } from '../../types';
 import { getTemplateById } from '../../data/templates';
-import { getWhatsAppShareLink, generateShareUrl } from '../../utils/share';
+import {
+  getWhatsAppShareLink,
+  generateShareUrl,
+  copyTextToClipboard,
+  getShortSlugForTemplate,
+} from '../../utils/share';
 
 interface SavedInvitationsProps {
   onPreview: (invitation: InvitationData) => void;
@@ -35,6 +42,7 @@ export const SavedInvitations: React.FC<SavedInvitationsProps> = ({
   const [invitations, setInvitations] = useState<InvitationData[]>([]);
   const [selectedInviteRSVP, setSelectedInviteRSVP] = useState<string | null>(null);
   const [rsvps, setRsvps] = useState<RSVPRecord[]>([]);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const loadData = () => {
     const list = getSavedInvitations();
@@ -176,6 +184,25 @@ export const SavedInvitations: React.FC<SavedInvitationsProps> = ({
                         className="p-2 rounded-xl bg-[#864e3c] hover:bg-[#6c3b2b] text-white transition-colors cursor-pointer"
                       >
                         <Edit3 className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        onClick={async () => {
+                          const ok = await copyTextToClipboard(shareUrl);
+                          if (ok) {
+                            setCopiedId(invite.id);
+                            setTimeout(() => setCopiedId(null), 2000);
+                          }
+                        }}
+                        type="button"
+                        title={`Copy short link (/${getShortSlugForTemplate(invite.templateId)})`}
+                        className="p-2 rounded-xl border border-[#d8c3b4] text-[#864e3c] hover:bg-[#faf4ee] transition-colors cursor-pointer"
+                      >
+                        {copiedId === invite.id ? (
+                          <Check className="w-4 h-4 text-emerald-600" />
+                        ) : (
+                          <Link2 className="w-4 h-4" />
+                        )}
                       </button>
 
                       <a

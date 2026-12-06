@@ -1,19 +1,18 @@
 import React, { useState } from 'react';
-import { Play, Sparkles, Filter, Edit3, Eye, Video, Music } from 'lucide-react';
+import { Eye, Music, MessageCircle } from 'lucide-react';
 import { TEMPLATES } from '../../data/templates';
 import { InvitationTemplate } from '../../types';
+import { getStudioWhatsAppUrl } from '../../utils/share';
 
 interface TemplateGalleryProps {
   initialCategory?: string;
   onSelectTemplate: (template: InvitationTemplate) => void;
-  onCustomizeTemplate: (template: InvitationTemplate) => void;
   className?: string;
 }
 
 export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
   initialCategory = 'All',
   onSelectTemplate,
-  onCustomizeTemplate,
   className = '',
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
@@ -36,15 +35,15 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
     <div className={`w-full max-w-7xl mx-auto py-10 px-4 sm:px-6 lg:px-8 ${className}`}>
       {/* Gallery Header */}
       <div className="text-center max-w-2xl mx-auto mb-10">
-        <span className="font-playfair text-xs uppercase tracking-widest font-semibold text-[#864e3c]">
+        <span className="font-jost text-[11px] uppercase tracking-[0.22em] font-semibold text-[#581825]">
           Signature Invitations
         </span>
-        <h2 className="font-playfair text-3xl sm:text-4xl font-bold text-[#392922] mt-1.5">
-          Browse Digital Wedding Templates
+        <h2 className="font-playfair text-3xl sm:text-4xl font-bold text-[#281914] mt-1.5">
+          Browse Digital Invitation Templates
         </h2>
         <p className="font-lora text-xs sm:text-sm text-[#614b40] mt-2 leading-relaxed">
-          Explore our complete collection of 21 animated South Asian wedding designs. Each template
-          unfolds from a cinematic video opening with authentic wedding music into a personalized invitation card.
+          Explore our complete collection of {TEMPLATES.length} animated designs. Preview any design live
+          or tap Customize to chat directly on WhatsApp.
         </p>
       </div>
 
@@ -57,9 +56,9 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
               key={cat}
               type="button"
               onClick={() => setSelectedCategory(cat)}
-              className={`flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap ${
+              className={`flex-1 sm:flex-initial px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap cursor-pointer ${
                 selectedCategory === cat
-                  ? 'bg-white text-[#864e3c] shadow-xs'
+                  ? 'bg-white text-[#381018] shadow-xs'
                   : 'text-[#695347] hover:text-[#392922]'
               }`}
             >
@@ -74,8 +73,8 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search palace, velvet, mehndi..."
-            className="w-full px-4 py-2 text-xs rounded-xl border border-[#d8c3b4] bg-white text-[#392922] font-lora focus:outline-hidden focus:ring-2 focus:ring-[#864e3c]/40"
+            placeholder="Search maroon, ginkgo, milad..."
+            className="w-full px-4 py-2 text-xs rounded-xl border border-[#d8c3b4] bg-white text-[#392922] font-lora focus:outline-hidden focus:ring-2 focus:ring-[#381018]/30"
           />
         </div>
       </div>
@@ -93,103 +92,93 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
               setSearchQuery('');
             }}
             type="button"
-            className="mt-4 px-4 py-2 rounded-xl bg-[#864e3c] text-white text-xs font-semibold"
+            className="mt-4 px-4 py-2 rounded-xl bg-[#381018] text-white text-xs font-semibold cursor-pointer"
           >
             Reset Filters
           </button>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filteredTemplates.map((template) => (
-            <div
-              key={template.id}
-              className="group relative rounded-3xl overflow-hidden bg-white border border-[#e8d5c8] shadow-sm hover:shadow-xl hover:border-[#864e3c]/40 transition-all duration-300 flex flex-col justify-between"
-            >
-              {/* Media Thumbnail Container with accurate opening frame */}
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#241a16]">
-                <img
-                  src={template.thumbnailPath}
-                  alt={template.title}
-                  loading="lazy"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 brightness-95"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src =
-                      '/assets/aistudio/ZAREQIA_TEMPLATE_DESIGN_SAMPLE_f6be1305.PNG';
-                  }}
-                />
+          {filteredTemplates.map((template) => {
+            const customizeUrl = getStudioWhatsAppUrl(
+              `Salam! I'd like to customize the "${template.title}" invitation design on Let's Invite.`
+            );
 
-                {/* Subtle vignette scrim */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+            return (
+              <div
+                key={template.id}
+                className="group relative rounded-2xl overflow-hidden bg-white border border-[#e6d7ca] shadow-xs hover:shadow-xl hover:border-[#381018]/30 transition-all duration-300 flex flex-col justify-between"
+              >
+                {/* Media Thumbnail Container */}
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#241a16]">
+                  <img
+                    src={template.thumbnailPath}
+                    alt={template.title}
+                    loading="lazy"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src =
+                        '/assets/aistudio/letsinvite_sample_1.png';
+                    }}
+                  />
 
-                {/* Category tag */}
-                <div className="absolute top-3.5 left-3.5 z-10">
-                  <span className="px-2.5 py-1 rounded-full text-[10px] uppercase font-bold tracking-wider bg-black/50 text-[#fbe8da] backdrop-blur-xs border border-white/10">
-                    {template.category}
-                  </span>
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+
+                  <div className="absolute bottom-3.5 inset-x-4 z-10 text-white">
+                    <span className="font-jost text-[10px] uppercase tracking-[0.2em] text-[#E8C98B] block">
+                      {template.category}
+                    </span>
+                    <h3 className="font-playfair text-lg sm:text-xl font-bold drop-shadow-md mt-0.5">
+                      {template.title}
+                    </h3>
+                  </div>
                 </div>
 
-                {/* Bottom title & details on thumbnail */}
-                <div className="absolute bottom-4 inset-x-4 z-10 text-white">
-                  <h3 className="font-playfair text-lg sm:text-xl font-bold drop-shadow-md">
-                    {template.title}
-                  </h3>
-                  <p className="font-lora text-xs text-[#fbe8da]/90 line-clamp-1 mt-0.5">
-                    {template.description}
-                  </p>
-                </div>
-              </div>
+                {/* Card Footer: Metadata and actions */}
+                <div className="p-5 flex flex-col justify-between flex-1 bg-white">
+                  <div className="mb-4">
+                    <p className="font-lora text-xs text-[#614b40] line-clamp-2 leading-relaxed mb-3">
+                      {template.description}
+                    </p>
 
-              {/* Card Footer: Metadata and actions */}
-              <div className="p-5 flex flex-col justify-between flex-1 bg-white">
-                <div className="mb-4">
-                  {/* Tags */}
-                  <div className="flex flex-wrap gap-1.5 mb-3">
-                    {template.tags.slice(0, 3).map((tag, idx) => (
-                      <span
-                        key={idx}
-                        className="text-[10px] text-[#6e5447] bg-[#f7efe6] px-2 py-0.5 rounded-md"
-                      >
-                        {tag}
-                      </span>
-                    ))}
+                    {template.audioPath ? (
+                      <p className="text-[11px] text-[#8c7467] font-lora flex items-center gap-1.5">
+                        <Music className="w-3 h-3 text-[#381018] shrink-0" />
+                        <span className="font-medium text-[#4a352a] truncate">{template.suggestedMusic}</span>
+                      </p>
+                    ) : (
+                      <p className="text-[11px] text-[#a08a7e] font-lora italic">
+                        Visual reveal (Audio muted)
+                      </p>
+                    )}
                   </div>
 
-                  {template.audioPath ? (
-                    <p className="text-[11px] text-[#8c7467] font-lora flex items-center gap-1.5">
-                      <Music className="w-3 h-3 text-[#864e3c] shrink-0" />
-                      <span className="font-medium text-[#4a352a] truncate">{template.suggestedMusic}</span>
-                    </p>
-                  ) : (
-                    <p className="text-[11px] text-[#a08a7e] font-lora italic">
-                      Visual reveal (Audio muted)
-                    </p>
-                  )}
-                </div>
+                  <div className="flex items-center gap-2.5 pt-3 border-t border-[#f2e6dc]">
+                    <button
+                      onClick={() => onSelectTemplate(template)}
+                      type="button"
+                      className="flex-1 py-2.5 px-3 rounded-xl border border-[#d8c3b4] hover:bg-[#faf4ee] text-[#381018] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Preview</span>
+                    </button>
 
-                <div className="flex items-center gap-2 pt-3 border-t border-[#f2e6dc]">
-                  <button
-                    onClick={() => onSelectTemplate(template)}
-                    type="button"
-                    className="flex-1 py-2 px-3 rounded-xl border border-[#d8c3b4] hover:bg-[#faf4ee] text-[#864e3c] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                  >
-                    <Eye className="w-3.5 h-3.5" />
-                    <span>Preview</span>
-                  </button>
-
-                  <button
-                    onClick={() => onCustomizeTemplate(template)}
-                    type="button"
-                    className="flex-1 py-2 px-3 rounded-xl bg-[#864e3c] hover:bg-[#6c3b2b] text-white text-xs font-semibold shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                    <span>Customize</span>
-                  </button>
+                    <a
+                      href={customizeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 py-2.5 px-3 rounded-xl bg-[#381018] hover:bg-[#4e1823] text-[#FFF6E5] text-xs font-semibold shadow-xs flex items-center justify-center gap-1.5 transition-all"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5 text-[#E8C98B]" />
+                      <span>Customize</span>
+                    </a>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

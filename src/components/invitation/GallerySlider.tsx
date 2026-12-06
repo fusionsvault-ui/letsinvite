@@ -19,9 +19,9 @@ export const GallerySlider: React.FC<GallerySliderProps> = ({
     images && images.length > 0
       ? images
       : [
-          '/assets/aistudio/ZEREQIA_SAMPLE_3_bd962a62.PNG',
-          '/assets/aistudio/zarika_5_141262fe.PNG',
-          '/assets/aistudio/ZAREQIA_TEMPLATE_DESIGN_SAMPLE_f6be1305.PNG',
+          '/assets/aistudio/letsinvite_sample_3.png',
+          '/assets/aistudio/letsinvite_sample_2.png',
+          '/assets/aistudio/letsinvite_sample_1.png',
         ];
 
   const handlePrev = () => {
@@ -41,7 +41,7 @@ export const GallerySlider: React.FC<GallerySliderProps> = ({
         <span className="w-10 h-[1px] bg-[#d3b4a4]"></span>
       </div>
 
-      {/* Main Slide Card matching reference screenshot ZEREQIA_SAMPLE_3_bd962a62.PNG */}
+      {/* Main Slide Card */}
       <div className="relative w-full aspect-[4/3] rounded-2xl overflow-hidden shadow-lg border border-[#e4d2c4] bg-[#fbf5ee] group">
         <img
           src={displayImages[currentIndex]}
@@ -51,8 +51,7 @@ export const GallerySlider: React.FC<GallerySliderProps> = ({
           decoding="async"
           referrerPolicy="no-referrer"
           onError={(e) => {
-            // Graceful fallback to sample photo
-            (e.target as HTMLImageElement).src = '/assets/aistudio/ZEREQIA_SAMPLE_3_bd962a62.PNG';
+            (e.target as HTMLImageElement).src = '/assets/aistudio/letsinvite_sample_3.png';
           }}
         />
 

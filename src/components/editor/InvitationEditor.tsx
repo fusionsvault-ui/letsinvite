@@ -10,11 +10,17 @@ import {
   Film,
   Compass,
   ArrowRight,
+  Link2,
 } from 'lucide-react';
 import { InvitationData, InvitationTemplate, TimelineEvent } from '../../types';
 import { TEMPLATES } from '../../data/templates';
 import { saveInvitation, saveCurrentDraft } from '../../utils/storage';
-import { getWhatsAppShareLink, generateShareUrl } from '../../utils/share';
+import {
+  getWhatsAppShareLink,
+  generateShareUrl,
+  copyTextToClipboard,
+  getShortSlugForTemplate,
+} from '../../utils/share';
 import { AIVideoGenerator } from './AIVideoGenerator';
 import { AIVideoAnalyzer } from './AIVideoAnalyzer';
 
@@ -32,6 +38,7 @@ export const InvitationEditor: React.FC<InvitationEditorProps> = ({
   const [formData, setFormData] = useState<InvitationData>(initialInvitation);
   const [activeTab, setActiveTab] = useState<'details' | 'timeline' | 'ai'>('details');
   const [saveStatus, setSaveStatus] = useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   const selectedTemplate =
     TEMPLATES.find((t) => t.id === formData.templateId) || TEMPLATES[0];
@@ -106,7 +113,16 @@ export const InvitationEditor: React.FC<InvitationEditorProps> = ({
   };
 
   const shareUrl = generateShareUrl(formData);
+  const shortSlug = getShortSlugForTemplate(formData.templateId);
   const whatsappUrl = getWhatsAppShareLink(formData, shareUrl);
+
+  const handleCopyLink = async () => {
+    const ok = await copyTextToClipboard(shareUrl);
+    if (ok) {
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2500);
+    }
+  };
 
   return (
     <div className={`w-full max-w-5xl mx-auto py-8 px-4 ${className}`}>
@@ -529,26 +545,46 @@ export const InvitationEditor: React.FC<InvitationEditorProps> = ({
         </div>
       )}
 
-      {/* Direct WhatsApp Share Link Banner */}
+      {/* Direct Share Link & WhatsApp Banner */}
       <div className="mt-8 p-6 bg-[#f8efe5] rounded-3xl border border-[#e4d1c2] flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
           <h4 className="font-playfair text-base font-bold text-[#392922]">
-            Ready to Share with Wedding Guests?
+            Ready to Share with Guests?
           </h4>
           <p className="font-lora text-xs text-[#695347] mt-0.5">
-            Send an instant WhatsApp message formatted with ceremony timings, venue, and live link.
+            Short link: <span className="font-semibold text-[#864e3c]">/{shortSlug}</span>
           </p>
         </div>
 
-        <a
-          href={whatsappUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white text-xs sm:text-sm font-semibold shadow-sm active:scale-98 transition-all shrink-0"
-        >
-          <Share2 className="w-4 h-4" />
-          <span>Share via WhatsApp</span>
-        </a>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={handleCopyLink}
+            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white hover:bg-[#faf4ee] text-[#392922] border border-[#d8c3b4] text-xs sm:text-sm font-semibold shadow-sm active:scale-98 transition-all cursor-pointer"
+          >
+            {copiedLink ? (
+              <>
+                <Check className="w-4 h-4 text-emerald-600" />
+                <span className="text-emerald-700">Copied /{shortSlug}</span>
+              </>
+            ) : (
+              <>
+                <Link2 className="w-4 h-4 text-[#864e3c]" />
+                <span>Copy Link</span>
+              </>
+            )}
+          </button>
+
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white text-xs sm:text-sm font-semibold shadow-sm active:scale-98 transition-all"
+          >
+            <Share2 className="w-4 h-4" />
+            <span>Share via WhatsApp</span>
+          </a>
+        </div>
       </div>
     </div>
   );

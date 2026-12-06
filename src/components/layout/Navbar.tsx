@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Menu, X, Sparkles, Heart } from 'lucide-react';
+import { Menu, X, MessageCircle } from 'lucide-react';
 import { SITE_CONFIG } from '../../config/site';
+import { getStudioWhatsAppUrl, STUDIO_WHATSAPP_DISPLAY } from '../../utils/share';
 
 interface NavbarProps {
   currentPage: string;
@@ -20,29 +21,33 @@ export const Navbar: React.FC<NavbarProps> = ({
     setMobileMenuOpen(false);
   };
 
+  const whatsappChatUrl = getStudioWhatsAppUrl(
+    "Salam! I'd like to discuss customizing a digital invitation on Let's Invite."
+  );
+
   return (
     <header
-      className={`sticky top-0 z-40 w-full bg-[#faf7f2]/95 backdrop-blur-md border-b border-[#ebd8cc] ${className}`}
+      className={`sticky top-0 z-40 w-full bg-[#faf7f2]/95 backdrop-blur-md border-b border-[#e8d9cb] ${className}`}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between gap-8">
-        {/* Zone 1: Single text element wordmark (Display face) */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between gap-6">
+        {/* Brand Wordmark */}
         <button
           onClick={() => handleNavClick('home')}
           type="button"
-          className="font-playfair text-2xl sm:text-3xl font-bold tracking-tight text-[#864e3c] whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity"
+          className="font-playfair text-2xl sm:text-[28px] font-bold tracking-tight text-[#381018] whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity cursor-pointer"
         >
           {SITE_CONFIG.brandName}
         </button>
 
-        {/* Zone 2: Concise single-line navigation links */}
+        {/* Clean Single-Line Navigation Links */}
         <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[#5c473c]">
           <button
             onClick={() => handleNavClick('home')}
             type="button"
-            className={`whitespace-nowrap shrink-0 transition-colors ${
+            className={`whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               currentPage === 'home'
-                ? 'text-[#864e3c] font-semibold border-b-2 border-[#864e3c] pb-0.5'
-                : 'hover:text-[#864e3c]'
+                ? 'text-[#381018] font-semibold border-b-2 border-[#381018] pb-0.5'
+                : 'hover:text-[#381018]'
             }`}
           >
             Home
@@ -51,46 +56,38 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             onClick={() => handleNavClick('gallery', 'All')}
             type="button"
-            className={`whitespace-nowrap shrink-0 transition-colors ${
+            className={`whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               currentPage === 'gallery'
-                ? 'text-[#864e3c] font-semibold border-b-2 border-[#864e3c] pb-0.5'
-                : 'hover:text-[#864e3c]'
+                ? 'text-[#381018] font-semibold border-b-2 border-[#381018] pb-0.5'
+                : 'hover:text-[#381018]'
             }`}
           >
-            Browse Invitations
-          </button>
-
-          <button
-            onClick={() => handleNavClick('gallery', 'Royal')}
-            type="button"
-            className="whitespace-nowrap shrink-0 hover:text-[#864e3c] transition-colors"
-          >
-            Royal
-          </button>
-
-          <button
-            onClick={() => handleNavClick('gallery', 'Premium')}
-            type="button"
-            className="whitespace-nowrap shrink-0 hover:text-[#864e3c] transition-colors"
-          >
-            Premium
+            Invitations
           </button>
 
           <button
             onClick={() => handleNavClick('gallery', 'Classic')}
             type="button"
-            className="whitespace-nowrap shrink-0 hover:text-[#864e3c] transition-colors"
+            className="whitespace-nowrap shrink-0 hover:text-[#381018] transition-colors cursor-pointer"
           >
-            Classic
+            Heirloom &amp; Milad
+          </button>
+
+          <button
+            onClick={() => handleNavClick('gallery', 'Royal')}
+            type="button"
+            className="whitespace-nowrap shrink-0 hover:text-[#381018] transition-colors cursor-pointer"
+          >
+            Royal Collection
           </button>
 
           <button
             onClick={() => handleNavClick('pricing')}
             type="button"
-            className={`whitespace-nowrap shrink-0 transition-colors ${
+            className={`whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               currentPage === 'pricing'
-                ? 'text-[#864e3c] font-semibold border-b-2 border-[#864e3c] pb-0.5'
-                : 'hover:text-[#864e3c]'
+                ? 'text-[#381018] font-semibold border-b-2 border-[#381018] pb-0.5'
+                : 'hover:text-[#381018]'
             }`}
           >
             Pricing
@@ -99,33 +96,45 @@ export const Navbar: React.FC<NavbarProps> = ({
           <button
             onClick={() => handleNavClick('saved')}
             type="button"
-            className={`whitespace-nowrap shrink-0 transition-colors ${
+            className={`whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               currentPage === 'saved'
-                ? 'text-[#864e3c] font-semibold border-b-2 border-[#864e3c] pb-0.5'
-                : 'hover:text-[#864e3c]'
+                ? 'text-[#381018] font-semibold border-b-2 border-[#381018] pb-0.5'
+                : 'hover:text-[#381018]'
             }`}
           >
             Saved Cards
           </button>
         </nav>
 
-        {/* Zone 3: 1 Primary Action */}
-        <div className="flex items-center gap-3 shrink-0">
-          <button
-            onClick={() => handleNavClick('editor')}
-            type="button"
-            className="hidden sm:inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#864e3c] hover:bg-[#6c3b2b] text-white font-semibold text-xs sm:text-sm shadow-md transition-all active:scale-95 whitespace-nowrap"
+        {/* Direct WhatsApp Chat & Customize CTA */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <a
+            href={whatsappChatUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#15803d] hover:bg-[#166534] text-white font-semibold text-xs sm:text-sm shadow-xs transition-all active:scale-98 whitespace-nowrap"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#fbe8da]" />
-            <span>Create Invitation</span>
-          </button>
+            <MessageCircle className="w-4 h-4" />
+            <span>WhatsApp Chat</span>
+          </a>
+
+          <a
+            href={getStudioWhatsAppUrl(
+              "Salam! I want to customize an invitation design on Let's Invite."
+            )}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="hidden lg:inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[#381018] hover:bg-[#4e1823] text-[#FFF6E5] font-semibold text-xs sm:text-sm shadow-sm transition-all active:scale-98 whitespace-nowrap"
+          >
+            <span>Customize Design</span>
+          </a>
 
           {/* Mobile menu toggle button */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             type="button"
             aria-label="Toggle navigation menu"
-            className="md:hidden p-2 rounded-lg text-[#5c473c] hover:bg-[#f1e6dc] transition-colors"
+            className="md:hidden p-2 rounded-lg text-[#381018] hover:bg-[#f1e6dc] transition-colors"
           >
             {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
@@ -134,7 +143,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Mobile navigation drawer */}
       {mobileMenuOpen && (
-        <div className="md:hidden border-t border-[#ebd8cc] bg-[#faf7f2] px-6 py-5 space-y-3 animate-fadeIn">
+        <div className="md:hidden border-t border-[#e8d9cb] bg-[#faf7f2] px-6 py-5 space-y-3 animate-fadeIn">
           <button
             onClick={() => handleNavClick('home')}
             type="button"
@@ -147,53 +156,67 @@ export const Navbar: React.FC<NavbarProps> = ({
             type="button"
             className="block w-full text-left py-2 font-medium text-sm text-[#392922]"
           >
-            Browse Invitations (All)
+            Browse Invitations
+          </button>
+          <button
+            onClick={() => handleNavClick('gallery', 'Classic')}
+            type="button"
+            className="block w-full text-left py-1.5 pl-4 text-xs font-semibold text-[#581825]"
+          >
+            · Maroon Velvet, Ginkgo &amp; Milad
           </button>
           <button
             onClick={() => handleNavClick('gallery', 'Royal')}
             type="button"
-            className="block w-full text-left py-1.5 pl-4 text-xs font-semibold text-[#864e3c]"
+            className="block w-full text-left py-1.5 pl-4 text-xs font-semibold text-[#581825]"
           >
             · Royal Collection
           </button>
           <button
             onClick={() => handleNavClick('gallery', 'Premium')}
             type="button"
-            className="block w-full text-left py-1.5 pl-4 text-xs font-semibold text-[#864e3c]"
+            className="block w-full text-left py-1.5 pl-4 text-xs font-semibold text-[#581825]"
           >
-            · Premium Silk & Flora
-          </button>
-          <button
-            onClick={() => handleNavClick('gallery', 'Classic')}
-            type="button"
-            className="block w-full text-left py-1.5 pl-4 text-xs font-semibold text-[#864e3c]"
-          >
-            · Classic & Mehendi
+            · Premium Silk &amp; Flora
           </button>
           <button
             onClick={() => handleNavClick('pricing')}
             type="button"
             className="block w-full text-left py-2 font-medium text-sm text-[#392922]"
           >
-            Pricing & Plans
+            Pricing &amp; Packages
           </button>
           <button
             onClick={() => handleNavClick('saved')}
             type="button"
             className="block w-full text-left py-2 font-medium text-sm text-[#392922]"
           >
-            Saved Invitations & RSVPs
+            Saved Invitations &amp; RSVPs
           </button>
 
-          <div className="pt-3 border-t border-[#ebd8cc]">
-            <button
-              onClick={() => handleNavClick('editor')}
-              type="button"
-              className="w-full py-3 rounded-xl bg-[#864e3c] text-white font-semibold text-sm shadow-md text-center flex items-center justify-center gap-2"
+          <div className="pt-3 border-t border-[#e8d9cb] space-y-2.5">
+            <a
+              href={whatsappChatUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileMenuOpen(false)}
+              className="w-full py-3 rounded-xl bg-[#15803d] text-white font-semibold text-sm shadow-sm text-center flex items-center justify-center gap-2"
             >
-              <Sparkles className="w-4 h-4 text-[#fbe8da]" />
-              <span>Create Invitation</span>
-            </button>
+              <MessageCircle className="w-4 h-4" />
+              <span>WhatsApp Chat ({STUDIO_WHATSAPP_DISPLAY})</span>
+            </a>
+
+            <a
+              href={getStudioWhatsAppUrl(
+                "Salam! I want to customize an invitation design on Let's Invite."
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMobileMenuOpen(false)}
+              className="w-full py-3 rounded-xl bg-[#381018] text-[#FFF6E5] font-semibold text-sm shadow-sm text-center block"
+            >
+              Customize Design on WhatsApp
+            </a>
           </div>
         </div>
       )}

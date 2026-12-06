@@ -1,15 +1,992 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useLayoutEffect, useMemo } from 'react';
 import {
   Heart,
   ChevronDown,
   RotateCcw,
   Play,
   Volume2,
+  Sparkles,
+  Calendar,
+  MapPin,
 } from 'lucide-react';
 import { InvitationData, InvitationTemplate } from '../../types';
 import { getMusicConfigForTemplate } from '../../config/musicConfig';
 import { AudioPlayer } from './AudioPlayer';
 import { WeddingStationeryCard } from './WeddingStationeryCard';
+
+interface AutoFitHeroNameProps {
+  name: string;
+  color?: string;
+  maxCqw?: number;
+  minPx?: number;
+  maxPx?: number;
+  isBolder?: boolean;
+  letterSpacing?: string;
+  textShadow?: string;
+}
+
+const AutoFitHeroName: React.FC<AutoFitHeroNameProps> = ({
+  name,
+  color = '#361A29',
+  maxCqw = 10.5,
+  minPx = 20,
+  maxPx = 46,
+  letterSpacing = '0.055em',
+  textShadow = '0 1px 1px rgba(255, 255, 255, 0.95), 0 -1px 0.5px rgba(0, 0, 0, 0.2), 0 2px 4px rgba(45, 25, 35, 0.14)',
+}) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const textRef = useRef<HTMLSpanElement | null>(null);
+  const [scale, setScale] = useState(1);
+
+  useLayoutEffect(() => {
+    const el = textRef.current;
+    const parent = containerRef.current;
+    if (!el || !parent) return;
+
+    const checkFit = () => {
+      const parentWidth = parent.clientWidth;
+      const textWidth = el.scrollWidth;
+      if (parentWidth > 0 && textWidth > parentWidth) {
+        setScale(Math.max(0.65, (parentWidth / textWidth) * 0.95));
+      } else {
+        setScale(1);
+      }
+    };
+
+    checkFit();
+    window.addEventListener('resize', checkFit);
+    return () => window.removeEventListener('resize', checkFit);
+  }, [name, letterSpacing]);
+
+  return (
+    <div ref={containerRef} className="w-full max-w-full flex items-center justify-center overflow-hidden px-1 select-none">
+      <span
+        ref={textRef}
+        style={{
+          fontFamily: '"Pinyon Script", cursive',
+          fontWeight: 600,
+          fontSize: `clamp(${minPx}px, calc(${maxCqw} * var(--card-cqw, 1cqw)), ${maxPx}px)`,
+          letterSpacing,
+          transform: scale < 1 ? `scale(${scale})` : undefined,
+          transformOrigin: 'center center',
+          lineHeight: 1.15,
+          color,
+          WebkitTextStroke: `0.22px ${color}`,
+          textShadow,
+          whiteSpace: 'nowrap',
+          textAlign: 'center',
+          display: 'inline-block',
+          maxWidth: '100%',
+        }}
+      >
+        {name}
+      </span>
+    </div>
+  );
+};
+
+const formatHeroDate = (dateStr?: string) => {
+  if (!dateStr) return '28.11.2026';
+  const clean = dateStr.trim().split('T')[0];
+  const parts = clean.split('-');
+  if (parts.length === 3) {
+    const [year, month, day] = parts;
+    return `${day.padStart(2, '0')}.${month.padStart(2, '0')}.${year}`;
+  }
+  return dateStr;
+};
+
+const formatHeroCity = (address?: string) => {
+  if (!address) return 'LAHORE, PAKISTAN';
+  const parts = address.split(',').map((p) => p.trim()).filter(Boolean);
+  if (parts.length >= 2) {
+    return `${parts[parts.length - 2]}, ${parts[parts.length - 1]}`.toUpperCase();
+  }
+  return address.toUpperCase();
+};
+
+interface StationeryHeroTextBlockProps {
+  invitation: InvitationData;
+  template?: InvitationTemplate;
+  showInvitationText: boolean;
+  scrollToContent: () => void;
+}
+
+const StationeryHeroTextBlock: React.FC<StationeryHeroTextBlockProps> = ({
+  invitation,
+  template,
+  showInvitationText,
+  scrollToContent,
+}) => {
+  const isPearlHeirloom = template?.id === 'firefly-classic-pearl';
+  const isMaroonMoonlight = template?.id === 'maroon-moonlight-heirloom';
+  const isMidnightMoonlight = template?.id === 'midnight-moonlight-heirloom';
+  const isMoonlightHeirloom = isMaroonMoonlight || isMidnightMoonlight;
+  const isWeddingHeirloom = isPearlHeirloom || isMoonlightHeirloom;
+  const isMehendiBackdrop = template?.id === 'luxury-mehendi-backdrop';
+  const isMilad = template?.id === 'mehfil-e-milad' || template?.id?.includes('milad');
+
+  const isSageGinkgo =
+    template?.id === 'ginkgo-silk-veil' ||
+    template?.id === 'ginkgo-organza-ribbon';
+
+  const isMehndiLight =
+    template?.id === 'regal-emerald-gold-mehndi' ||
+    template?.id === 'pakistani-wedding-heritage';
+
+  const namesColor = isMoonlightHeirloom
+    ? '#FFF6E5' // Luminous moonlight ivory pearl
+    : isPearlHeirloom
+    ? 'var(--ink, #45283A)'
+    : isMilad
+    ? '#361A29' // Deep rich wine-plum for Milad
+    : isMehendiBackdrop
+    ? '#FFE68C' // Warm luminous gold
+    : isMehndiLight
+    ? '#143821'
+    : isSageGinkgo
+    ? '#2D3828'
+    : template?.endFrameTextColor || '#4A3E47';
+
+  const labelColor = isMoonlightHeirloom
+    ? '#F5E6D3' // Warm ivory cream matching blossoms & clouds
+    : isPearlHeirloom
+    ? 'var(--ink, #45283A)'
+    : isMilad
+    ? '#56384A'
+    : isMehendiBackdrop
+    ? '#F5D061'
+    : isMehndiLight
+    ? '#876612'
+    : isSageGinkgo
+    ? '#4C5944'
+    : template?.endFrameKickerColor || '#6A5C68';
+
+  const ampersandAndDateColor = isMoonlightHeirloom
+    ? '#F6D68A' // Champagne gold matching floral stems & moon glow
+    : isPearlHeirloom
+    ? 'var(--ink, #45283A)'
+    : isMilad
+    ? '#361A29'
+    : isMehendiBackdrop
+    ? '#FFE68C'
+    : isMehndiLight
+    ? '#2D5539'
+    : isSageGinkgo
+    ? '#3E4A37'
+    : template?.endFrameSubtextColor || '#5A4D58';
+
+  const venueColor = isMoonlightHeirloom
+    ? '#FFF6E5' // Luminous moonlight ivory
+    : isPearlHeirloom
+    ? 'var(--ink, #45283A)'
+    : isMilad
+    ? '#361A29'
+    : isMehendiBackdrop
+    ? '#F5D061'
+    : isMehndiLight
+    ? '#143821'
+    : isSageGinkgo
+    ? '#34402F'
+    : template?.endFrameTextColor || '#4F434C';
+
+  const letterpressShadow =
+    isMidnightMoonlight
+      ? '0 2px 10px rgba(5, 14, 28, 0.94), 0 1px 2px rgba(0, 0, 0, 0.8)'
+      : isMaroonMoonlight
+      ? '0 2px 10px rgba(24, 4, 9, 0.92), 0 1px 2px rgba(0, 0, 0, 0.78)'
+      : isPearlHeirloom
+      ? '0 1px 0 var(--ink-emboss-light, rgba(255, 255, 255, 0.55)), 0 -0.5px 0 var(--ink-emboss-dark, rgba(60, 30, 50, 0.18))'
+      : isMilad
+      ? '0 1px 1px rgba(255, 255, 255, 0.95), 0 -1px 0.5px rgba(0, 0, 0, 0.2), 0 2px 4px rgba(45, 25, 35, 0.14)'
+      : isMehendiBackdrop
+      ? '0 2px 8px rgba(0, 0, 0, 0.9), 0 0 16px rgba(245, 208, 97, 0.4)'
+      : isMehndiLight || isSageGinkgo
+      ? '0 1px 0.8px rgba(255, 255, 255, 0.6), 0 -1px 0.5px rgba(0, 0, 0, 0.15)'
+      : '0 1px 0 rgba(255, 255, 255, 0.35)';
+
+  const namesContainerRef = useRef<HTMLDivElement | null>(null);
+  const groomTextRef = useRef<HTMLSpanElement | null>(null);
+  const brideTextRef = useRef<HTMLSpanElement | null>(null);
+  const [coordinatedScale, setCoordinatedScale] = useState(1);
+
+  useLayoutEffect(() => {
+    const container = namesContainerRef.current;
+    const gEl = groomTextRef.current;
+    const bEl = brideTextRef.current;
+    if (!container || !gEl || !bEl) return;
+
+    const syncFit = () => {
+      const containerWidth = container.clientWidth;
+      if (containerWidth <= 0) return;
+      const gWidth = gEl.scrollWidth;
+      const bWidth = bEl.scrollWidth;
+      const maxTextWidth = Math.max(gWidth, bWidth);
+      if (maxTextWidth > containerWidth - 8) {
+        setCoordinatedScale(Math.max(0.68, ((containerWidth - 8) / maxTextWidth) * 0.98));
+      } else {
+        setCoordinatedScale(1);
+      }
+    };
+
+    syncFit();
+    window.addEventListener('resize', syncFit);
+    return () => window.removeEventListener('resize', syncFit);
+  }, [invitation.groomName, invitation.brideName, isWeddingHeirloom, isMehendiBackdrop, showInvitationText]);
+
+  return (
+    <div
+      className={`absolute inset-0 pointer-events-none flex justify-center items-center z-20 overflow-hidden transition-opacity duration-500 ${
+        showInvitationText ? 'opacity-100' : 'opacity-0 invisible pointer-events-none'
+      }`}
+      style={{
+        display: showInvitationText ? 'flex' : 'none',
+        visibility: showInvitationText ? 'visible' : 'hidden',
+        opacity: showInvitationText ? 1 : 0,
+      }}
+    >
+      {/* 9:16 Card Column: Container for the card width across mobile, tablet, and desktop */}
+      <div
+        className="relative h-full w-full flex justify-center items-center"
+        style={{
+          maxWidth: 'min(100vw, calc(100dvh * 9 / 16), 440px)',
+          containerType: 'inline-size',
+          ['--card-cqw' as any]: '1cqw',
+        }}
+      >
+        {/* Exact container centered inside frame, safely clear of moon/clouds, side roses, and bottom waves */}
+        <div
+          ref={namesContainerRef}
+          className={`absolute ${
+            isMoonlightHeirloom
+              ? 'top-[20%] bottom-[16.5%] w-[80%] max-w-[84%]'
+              : `top-[17.5%] bottom-[17.5%] ${
+                  isPearlHeirloom
+                    ? 'invite-card w-[84%] max-w-[90%]'
+                    : isMehendiBackdrop || isMilad
+                    ? 'w-[84%] max-w-[90%]'
+                    : 'w-[48%] max-w-[62%]'
+                }`
+          } left-1/2 -translate-x-1/2 select-none ${
+            showInvitationText ? 'pointer-events-auto' : 'pointer-events-none'
+          }`}
+          style={{
+            containerType: 'inline-size',
+            textRendering: 'optimizeLegibility',
+            WebkitFontSmoothing: 'antialiased',
+            paddingLeft: isMoonlightHeirloom ? '8%' : isPearlHeirloom ? '12%' : undefined,
+            paddingRight: isMoonlightHeirloom ? '8%' : isPearlHeirloom ? '12%' : undefined,
+          }}
+        >
+          {isMilad ? (
+            <>
+              {/* 1. MEHFIL-E-MILAD & BISMILLAH */}
+              <div
+                className="absolute left-0 right-0 flex items-center justify-center text-center px-1"
+                style={{
+                  top: '6%',
+                  transform: 'translateY(-50%)',
+                }}
+              >
+                <div
+                  style={{
+                    animation: showInvitationText ? 'letterpressFadeIn 1.1s ease-out forwards' : 'none',
+                    animationDelay: '0s',
+                    opacity: showInvitationText ? undefined : 0,
+                  }}
+                >
+                  <p
+                    style={{
+                      fontFamily: '"Jost", sans-serif',
+                      fontWeight: 700,
+                      fontSize: 'clamp(9.5px, calc(2.6 * var(--card-cqw, 1cqw)), 12.5px)',
+                      letterSpacing: '0.18em',
+                      lineHeight: 1.25,
+                      color: '#876612',
+                      textShadow: letterpressShadow,
+                      textAlign: 'center',
+                      textTransform: 'uppercase',
+                      margin: 0,
+                    }}
+                  >
+                    MEHFIL-E-MILAD
+                    <span
+                      style={{
+                        fontFamily: '"Amiri", "Scheherazade New", serif',
+                        fontSize: '1.45em',
+                        lineHeight: 1.4,
+                        display: 'block',
+                        marginTop: '2px',
+                        textTransform: 'none',
+                        color: namesColor,
+                        direction: 'rtl',
+                      }}
+                    >
+                      بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+                    </span>
+                  </p>
+                </div>
+              </div>
+
+              {/* 2. BLESSINGS & HOSTS */}
+              <div
+                className="absolute left-0 right-0 flex items-center justify-center text-center px-1"
+                style={{
+                  top: '23%',
+                  transform: 'translateY(-50%)',
+                }}
+              >
+                <div
+                  className="space-y-0.5"
+                  style={{
+                    animation: showInvitationText ? 'letterpressFadeIn 0.6s ease-out forwards' : 'none',
+                    animationDelay: '0.1s',
+                    opacity: showInvitationText ? undefined : 0,
+                  }}
+                >
+                  <p
+                    style={{
+                      fontFamily: '"Cormorant Garamond", Georgia, serif',
+                      fontStyle: 'italic',
+                      fontWeight: 600,
+                      fontSize: 'clamp(10px, calc(2.5 * var(--card-cqw, 1cqw)), 12.5px)',
+                      lineHeight: 1.25,
+                      color: labelColor,
+                      textShadow: letterpressShadow,
+                      textAlign: 'center',
+                      margin: 0,
+                    }}
+                  >
+                    With the blessings of Allah (SWT) and the love of the Ahlul Bayt (A.S.),
+                  </p>
+                  <p
+                    style={{
+                      fontFamily: '"Jost", sans-serif',
+                      fontWeight: 700,
+                      fontSize: 'clamp(11.5px, calc(3.0 * var(--card-cqw, 1cqw)), 14.5px)',
+                      letterSpacing: '0.04em',
+                      lineHeight: 1.3,
+                      color: namesColor,
+                      textShadow: letterpressShadow,
+                      textAlign: 'center',
+                      margin: 0,
+                    }}
+                  >
+                    Mrs. Farhana Aftab &amp; Mrs. Masooma Sajjad
+                  </p>
+                </div>
+              </div>
+
+              {/* 3. INVITATION LINE */}
+              <div
+                className="absolute left-0 right-0 flex items-center justify-center text-center px-1"
+                style={{
+                  top: '39%',
+                  transform: 'translateY(-50%)',
+                }}
+              >
+                <div
+                  style={{
+                    animation: showInvitationText ? 'letterpressFadeIn 0.6s ease-out forwards' : 'none',
+                    animationDelay: '0.2s',
+                    opacity: showInvitationText ? undefined : 0,
+                  }}
+                >
+                  <p
+                    style={{
+                      fontFamily: '"Cormorant Garamond", Georgia, serif',
+                      fontStyle: 'italic',
+                      fontWeight: 500,
+                      fontSize: 'clamp(10px, calc(2.5 * var(--card-cqw, 1cqw)), 12.5px)',
+                      lineHeight: 1.25,
+                      color: labelColor,
+                      textShadow: letterpressShadow,
+                      textAlign: 'center',
+                      textWrap: 'balance',
+                      margin: 0,
+                    }}
+                  >
+                    cordially invite you to join them for a blessed gathering of Milad and dua -e-khair of our beautiful bride
+                  </p>
+                </div>
+              </div>
+
+              {/* 4. BRIDE NAME: MAHAM FATIMA */}
+              <div
+                className="absolute left-0 right-0 flex items-center justify-center text-center"
+                style={{
+                  top: '56%',
+                  transform: 'translateY(-50%)',
+                }}
+              >
+                <div
+                  className="w-full flex items-center justify-center px-1 select-none"
+                  style={{
+                    animation: showInvitationText ? 'letterpressFadeIn 0.6s ease-out forwards' : 'none',
+                    animationDelay: '0.3s',
+                    opacity: showInvitationText ? undefined : 0,
+                  }}
+                >
+                  <span
+                    style={{
+                      fontFamily: '"Pinyon Script", cursive',
+                      fontWeight: 600,
+                      fontSize: 'clamp(28px, calc(10.5 * var(--card-cqw, 1cqw)), 48px)',
+                      letterSpacing: '0.04em',
+                      lineHeight: 1.1,
+                      color: namesColor,
+                      WebkitTextStroke: `0.22px ${namesColor}`,
+                      textShadow: letterpressShadow,
+                      whiteSpace: 'nowrap',
+                      textAlign: 'center',
+                      display: 'inline-block',
+                    }}
+                  >
+                    Maham Fatima
+                  </span>
+                </div>
+              </div>
+
+              {/* 5. DATE */}
+              <div
+                className="absolute left-0 right-0 flex items-center justify-center text-center"
+                style={{
+                  top: '75%',
+                  transform: 'translateY(-50%)',
+                }}
+              >
+                <div
+                  style={{
+                    animation: showInvitationText ? 'letterpressFadeIn 0.6s ease-out forwards' : 'none',
+                    animationDelay: '0.4s',
+                    opacity: showInvitationText ? undefined : 0,
+                  }}
+                >
+                  <span
+                    style={{
+                      fontFamily: '"Cormorant Garamond", Georgia, serif',
+                      fontWeight: 700,
+                      fontSize: 'clamp(17px, calc(4.8 * var(--card-cqw, 1cqw)), 24px)',
+                      letterSpacing: '0.14em',
+                      lineHeight: 1.2,
+                      color: ampersandAndDateColor,
+                      textShadow: letterpressShadow,
+                      whiteSpace: 'nowrap',
+                      textAlign: 'center',
+                      display: 'inline-block',
+                    }}
+                  >
+                    17th December 2026
+                  </span>
+                </div>
+              </div>
+
+              {/* 6. VENUE NAME */}
+              <div
+                className="absolute left-0 right-0 flex items-center justify-center text-center px-1"
+                style={{
+                  top: '88%',
+                  transform: 'translateY(-50%)',
+                }}
+              >
+                <div
+                  style={{
+                    animation: showInvitationText ? 'letterpressFadeIn 0.6s ease-out forwards' : 'none',
+                    animationDelay: '0.5s',
+                    opacity: showInvitationText ? undefined : 0,
+                  }}
+                >
+                  <p
+                    style={{
+                      fontFamily: '"Cormorant Garamond", Georgia, serif',
+                      fontWeight: 700,
+                      fontSize: 'clamp(18px, calc(5.8 * var(--card-cqw, 1cqw)), 25px)',
+                      lineHeight: 1.2,
+                      color: venueColor,
+                      textShadow: letterpressShadow,
+                      textAlign: 'center',
+                      textWrap: 'balance',
+                      margin: 0,
+                    }}
+                  >
+                    {invitation.venueName || 'New Najafi Hall'}
+                  </p>
+                </div>
+              </div>
+
+              {/* 7. TIMING & CITY */}
+              <div
+                className="absolute left-0 right-0 flex items-center justify-center text-center px-1"
+                style={{
+                  top: '98%',
+                  transform: 'translateY(-50%)',
+                }}
+              >
+                <div
+                  style={{
+                    animation: showInvitationText ? 'letterpressFadeIn 0.6s ease-out forwards' : 'none',
+                    animationDelay: '0.6s',
+                    opacity: showInvitationText ? undefined : 0,
+                  }}
+                >
+                  <p
+                    style={{
+                      fontFamily: '"Jost", sans-serif',
+                      fontWeight: 600,
+                      fontSize: 'clamp(10px, calc(2.6 * var(--card-cqw, 1cqw)), 13px)',
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.22em',
+                      lineHeight: 1.2,
+                      color: labelColor,
+                      textShadow: letterpressShadow,
+                      textAlign: 'center',
+                      textWrap: 'balance',
+                      margin: 0,
+                    }}
+                  >
+                    3:30 PM ONWARDS • SOLDIER BAZAR, KARACHI
+                  </p>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* 1. TOGETHER WITH / BLESSINGS (Vertical: 0 - 10%, centered at 5%) */}
+              {/* 1. TOGETHER WITH / BLESSINGS (Vertical: 0 - 14%, centered for multi-line balance) */}
+              <div
+                className="absolute left-0 right-0 flex items-center justify-center text-center px-2"
+                style={{
+                  top: isMoonlightHeirloom ? '11.5%' : isPearlHeirloom ? '6.8%' : '5%',
+                  transform: 'translateY(-50%)',
+                }}
+              >
+                <div
+                  style={{
+                    animation: showInvitationText ? 'letterpressFadeIn 0.6s ease-out forwards' : 'none',
+                    animationDelay: '0s',
+                    opacity: showInvitationText ? undefined : 0,
+                  }}
+                >
+                  <p
+                    style={{
+                      fontFamily: '"Jost", sans-serif',
+                      fontWeight: isWeddingHeirloom ? 500 : isMehendiBackdrop ? 600 : 400,
+                      fontSize: isWeddingHeirloom
+                        ? 'clamp(8.5px, calc(2.4 * var(--card-cqw, 1cqw)), 11px)'
+                        : isMehendiBackdrop
+                        ? 'clamp(9.5px, calc(2.5 * var(--card-cqw, 1cqw)), 12px)'
+                        : 'clamp(11px, calc(2.8 * var(--card-cqw, 1cqw)), 14px)',
+                      letterSpacing: isWeddingHeirloom ? '0.14em' : isMehendiBackdrop ? '0.12em' : '0.1em',
+                      lineHeight: isWeddingHeirloom ? 1.45 : 1.35,
+                      color: labelColor,
+                      textShadow: letterpressShadow,
+                      textAlign: 'center',
+                      textWrap: 'balance',
+                      margin: 0,
+                      textTransform: isWeddingHeirloom || isMehendiBackdrop ? 'uppercase' : 'none',
+                    }}
+                  >
+                    {isWeddingHeirloom ? (
+                      <span className="flex flex-col items-center justify-center gap-0.5">
+                        <span>WITH THE BLESSINGS OF</span>
+                        <span>ALLAH (SWT) &amp; THE GUIDANCE</span>
+                        <span>OF CHARDAH MASUMEEN (A.S.)</span>
+                        <span className="mt-0.5">WE ARE PLEASED TO INVITE YOU</span>
+                        <span>TO THE WEDDING CEREMONY OF</span>
+                        <span
+                          className={`mt-0.5 font-bold text-[8.5px] sm:text-[10px] tracking-[0.14em] uppercase leading-tight ${
+                            isMoonlightHeirloom ? 'text-[#F6D68A]' : 'text-[#7A2244]'
+                          }`}
+                          style={{
+                            textShadow: isMidnightMoonlight
+                              ? '0 2px 8px rgba(5, 14, 28, 0.95), 0 0 12px rgba(246, 214, 138, 0.35)'
+                              : isMaroonMoonlight
+                              ? '0 2px 8px rgba(24, 4, 9, 0.95), 0 0 12px rgba(246, 214, 138, 0.35)'
+                              : '0 1px 0 rgba(255, 255, 255, 0.7), 0 -0.5px 0 rgba(60, 30, 50, 0.2)',
+                          }}
+                        >
+                          GRAND DAUGHTER OF LATE
+                        </span>
+                        <span
+                          className={`font-bold text-[8.5px] sm:text-[10px] tracking-[0.14em] uppercase leading-tight ${
+                            isMoonlightHeirloom ? 'text-[#F6D68A]' : 'text-[#7A2244]'
+                          }`}
+                          style={{
+                            textShadow: isMidnightMoonlight
+                              ? '0 2px 8px rgba(5, 14, 28, 0.95), 0 0 12px rgba(246, 214, 138, 0.35)'
+                              : isMaroonMoonlight
+                              ? '0 2px 8px rgba(24, 4, 9, 0.95), 0 0 12px rgba(246, 214, 138, 0.35)'
+                              : '0 1px 0 rgba(255, 255, 255, 0.7), 0 -0.5px 0 rgba(60, 30, 50, 0.2)',
+                          }}
+                        >
+                          MR &amp; MRS HUSSAIN ALI RAJANI
+                        </span>
+                      </span>
+                    ) : isMehendiBackdrop ? (
+                      <>
+                        MEHNDI CEREMONY
+                        <br />
+                        <span
+                          style={{
+                            fontFamily: '"Amiri", "Scheherazade New", serif',
+                            fontSize: '1.4em',
+                            lineHeight: 1.5,
+                            display: 'block',
+                            marginTop: '3px',
+                            textTransform: 'none',
+                            color: '#FFE68C',
+                          }}
+                        >
+                          بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        Together with
+                        <br />
+                        their families
+                      </>
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              {/* 2. FIRST NAME - Bride first for Pearl, Maroon & Midnight Wedding Heirloom */}
+              <div
+                className="absolute left-0 right-0 flex items-center justify-center text-center"
+                style={{
+                  top: isMoonlightHeirloom ? '33.5%' : isPearlHeirloom ? '27%' : '26%',
+                  transform: 'translateY(-50%)',
+                }}
+              >
+                <div
+                  className="w-full flex items-center justify-center px-1 select-none"
+                  style={{
+                    animation: showInvitationText ? 'letterpressFadeIn 0.6s ease-out forwards' : 'none',
+                    animationDelay: '0.1s',
+                    opacity: showInvitationText ? undefined : 0,
+                  }}
+                >
+                  <span
+                    ref={groomTextRef}
+                    className={isPearlHeirloom ? 'invite-card-script' : undefined}
+                    style={{
+                      fontFamily: '"Pinyon Script", cursive',
+                      fontStyle: 'normal',
+                      fontWeight: 400,
+                      fontSize: isWeddingHeirloom
+                        ? 'clamp(28px, calc(8.8 * var(--card-cqw, 1cqw)), 42px)'
+                        : isMehendiBackdrop
+                        ? 'clamp(26px, calc(9.6 * var(--card-cqw, 1cqw)), 46px)'
+                        : 'clamp(18px, calc(9.5 * var(--card-cqw, 1cqw)), 42px)',
+                      letterSpacing: '0.04em',
+                      WebkitTextStroke: isPearlHeirloom
+                        ? '0.35px var(--ink, #45283A)'
+                        : isMoonlightHeirloom
+                        ? '0.3px rgba(255, 246, 229, 0.45)'
+                        : undefined,
+                      transform: coordinatedScale < 1 ? `scale(${coordinatedScale})` : undefined,
+                      transformOrigin: 'center center',
+                      lineHeight: isWeddingHeirloom ? 1.15 : 1.12,
+                      color: namesColor,
+                      textShadow: letterpressShadow,
+                      whiteSpace: 'nowrap',
+                      textAlign: 'center',
+                      display: 'inline-block',
+                    }}
+                  >
+                    {isWeddingHeirloom ? (
+                      <span className="flex flex-col items-center justify-center leading-[1.08]">
+                        <span>Dr. Maham</span>
+                        <span className="mt-0.5">Fatima</span>
+                      </span>
+                    ) : isMehendiBackdrop ? (
+                      <span className="flex flex-col items-center justify-center leading-[1.08]">
+                        <span>Dr Mohammad</span>
+                        <span className="mt-0.5">Danyal Bawa</span>
+                        <span
+                          className="font-lora text-[10.5px] sm:text-xs font-medium mt-1 tracking-normal"
+                          style={{ color: '#F5D061', textTransform: 'none' }}
+                        >
+                          Son of Mr and Mrs Sajjad Hussain Bawa
+                        </span>
+                      </span>
+                    ) : (
+                      invitation.groomName
+                    )}
+                  </span>
+                </div>
+              </div>
+
+              {/* 3. CONNECTOR: & or Weds */}
+              <div
+                className="absolute left-0 right-0 flex items-center justify-center text-center"
+                style={{
+                  top: isMoonlightHeirloom ? '46.5%' : '41%',
+                  transform: 'translateY(-50%)',
+                }}
+              >
+                <div
+                  style={{
+                    animation: showInvitationText ? 'letterpressFadeIn 0.6s ease-out forwards' : 'none',
+                    animationDelay: '0.2s',
+                    opacity: showInvitationText ? undefined : 0,
+                  }}
+                >
+                  <span
+                    style={{
+                      fontFamily: '"Cormorant Garamond", Georgia, serif',
+                      fontStyle: 'italic',
+                      fontWeight: isWeddingHeirloom ? 600 : isMehendiBackdrop ? 700 : 500,
+                      fontSize: isWeddingHeirloom
+                        ? 'clamp(20px, calc(6.0 * var(--card-cqw, 1cqw)), 26px)'
+                        : isMehendiBackdrop
+                        ? 'clamp(20px, calc(5.8 * var(--card-cqw, 1cqw)), 30px)'
+                        : 'clamp(14px, calc(3.5 * var(--card-cqw, 1cqw)), 18px)',
+                      letterSpacing: isWeddingHeirloom ? '0.04em' : undefined,
+                      lineHeight: 1,
+                      color: ampersandAndDateColor,
+                      textShadow: letterpressShadow,
+                      textAlign: 'center',
+                      display: 'inline-block',
+                    }}
+                  >
+                    {isWeddingHeirloom ? 'Weds' : '&'}
+                  </span>
+                </div>
+              </div>
+
+              {/* 4. SECOND NAME / GROOM for Pearl, Maroon & Midnight Wedding Heirloom */}
+              <div
+                className="absolute left-0 right-0 flex items-center justify-center text-center"
+                style={{
+                  top: isMoonlightHeirloom ? '59.5%' : isPearlHeirloom ? '55%' : '56%',
+                  transform: 'translateY(-50%)',
+                }}
+              >
+                <div
+                  className="w-full flex items-center justify-center px-1 select-none"
+                  style={{
+                    animation: showInvitationText ? 'letterpressFadeIn 0.6s ease-out forwards' : 'none',
+                    animationDelay: '0.3s',
+                    opacity: showInvitationText ? undefined : 0,
+                  }}
+                >
+                  <span
+                    ref={brideTextRef}
+                    className={isPearlHeirloom ? 'invite-card-script' : undefined}
+                    style={{
+                      fontFamily: '"Pinyon Script", cursive',
+                      fontStyle: 'normal',
+                      fontWeight: 400,
+                      fontSize: isWeddingHeirloom
+                        ? 'clamp(28px, calc(8.8 * var(--card-cqw, 1cqw)), 42px)'
+                        : isMehendiBackdrop
+                        ? 'clamp(26px, calc(9.6 * var(--card-cqw, 1cqw)), 46px)'
+                        : 'clamp(18px, calc(9.5 * var(--card-cqw, 1cqw)), 42px)',
+                      letterSpacing: '0.04em',
+                      WebkitTextStroke: isPearlHeirloom
+                        ? '0.35px var(--ink, #45283A)'
+                        : isMoonlightHeirloom
+                        ? '0.3px rgba(255, 246, 229, 0.45)'
+                        : undefined,
+                      transform: coordinatedScale < 1 ? `scale(${coordinatedScale})` : undefined,
+                      transformOrigin: 'center center',
+                      lineHeight: isWeddingHeirloom ? 1.15 : 1.12,
+                      color: namesColor,
+                      textShadow: letterpressShadow,
+                      whiteSpace: 'nowrap',
+                      textAlign: 'center',
+                      display: 'inline-block',
+                    }}
+                  >
+                    {isWeddingHeirloom ? (
+                      <span className="flex flex-col items-center justify-center leading-[1.08]">
+                        <span>Dr Mohammad</span>
+                        <span className="mt-0.5">Danyal Bawa</span>
+                      </span>
+                    ) : isMehendiBackdrop ? (
+                      <span className="flex flex-col items-center justify-center leading-[1.08]">
+                        <span>Dr. Maham</span>
+                        <span className="mt-0.5">Fatima</span>
+                        <span
+                          className="font-lora text-[10.5px] sm:text-xs font-medium mt-1 tracking-normal"
+                          style={{ color: '#F5D061', textTransform: 'none' }}
+                        >
+                          Daughter of Mr and Mrs Aftab Alam Rajani
+                        </span>
+                      </span>
+                    ) : (
+                      invitation.brideName
+                    )}
+                  </span>
+                </div>
+              </div>
+
+              {/* 5. DATE */}
+              <div
+                className="absolute left-0 right-0 flex items-center justify-center text-center"
+                style={{
+                  top: isMoonlightHeirloom ? '76%' : isPearlHeirloom ? '73%' : '75%',
+                  transform: 'translateY(-50%)',
+                }}
+              >
+                <div
+                  style={{
+                    animation: showInvitationText ? 'letterpressFadeIn 0.6s ease-out forwards' : 'none',
+                    animationDelay: '0.4s',
+                    opacity: showInvitationText ? undefined : 0,
+                  }}
+                >
+                  <span
+                    style={{
+                      fontFamily: '"Cormorant Garamond", Georgia, serif',
+                      fontWeight: isWeddingHeirloom ? 700 : 700,
+                      fontSize: isWeddingHeirloom
+                        ? 'clamp(16px, calc(4.8 * var(--card-cqw, 1cqw)), 20px)'
+                        : isMehendiBackdrop
+                        ? 'clamp(17px, calc(4.8 * var(--card-cqw, 1cqw)), 24px)'
+                        : 'clamp(15px, calc(4.2 * var(--card-cqw, 1cqw)), 20px)',
+                      letterSpacing: isWeddingHeirloom ? '0.12em' : '0.14em',
+                      lineHeight: 1.2,
+                      color: ampersandAndDateColor,
+                      textShadow: letterpressShadow,
+                      whiteSpace: 'nowrap',
+                      textAlign: 'center',
+                      display: 'inline-block',
+                    }}
+                  >
+                    {isMehendiBackdrop
+                      ? '18th of December 2026'
+                      : isWeddingHeirloom
+                      ? '20th December 2026'
+                      : formatHeroDate(invitation.eventDate)}
+                  </span>
+                </div>
+              </div>
+
+              {/* 6. VENUE NAME */}
+              <div
+                className="absolute left-0 right-0 flex items-center justify-center text-center px-1"
+                style={{
+                  top: isMoonlightHeirloom ? '86%' : isPearlHeirloom ? '85%' : '88%',
+                  transform: 'translateY(-50%)',
+                }}
+              >
+                <div
+                  style={{
+                    animation: showInvitationText ? 'letterpressFadeIn 0.6s ease-out forwards' : 'none',
+                    animationDelay: '0.5s',
+                    opacity: showInvitationText ? undefined : 0,
+                  }}
+                >
+                  <p
+                    style={{
+                      fontFamily: '"Cormorant Garamond", Georgia, serif',
+                      fontWeight: isWeddingHeirloom ? 600 : isMehendiBackdrop ? 700 : 600,
+                      fontSize: isWeddingHeirloom
+                        ? 'clamp(17px, calc(5.0 * var(--card-cqw, 1cqw)), 21px)'
+                        : isMehendiBackdrop
+                        ? 'clamp(18px, calc(5.8 * var(--card-cqw, 1cqw)), 25px)'
+                        : 'clamp(16px, calc(5.2 * var(--card-cqw, 1cqw)), 24px)',
+                      letterSpacing: isWeddingHeirloom ? '0.03em' : undefined,
+                      lineHeight: 1.2,
+                      color: venueColor,
+                      textShadow: letterpressShadow,
+                      textAlign: 'center',
+                      textWrap: 'balance',
+                      margin: 0,
+                    }}
+                  >
+                    {isMehendiBackdrop
+                      ? 'Flat A-2 Katchi Apartment'
+                      : isWeddingHeirloom
+                      ? 'Grand Palace'
+                      : (invitation.venueName === 'Grand Palace Shahra-e-Faisal' ? 'Grand Palace' : invitation.venueName || 'Grand Palace')}
+                  </p>
+                </div>
+              </div>
+
+              {/* 7. CITY IN UPPERCASE: format "CITY, COUNTRY" */}
+              <div
+                className="absolute left-0 right-0 flex items-center justify-center text-center px-1"
+                style={{
+                  top: isMoonlightHeirloom ? '95%' : isPearlHeirloom ? '95%' : '98%',
+                  transform: 'translateY(-50%)',
+                }}
+              >
+                <div
+                  style={{
+                    animation: showInvitationText ? 'letterpressFadeIn 0.6s ease-out forwards' : 'none',
+                    animationDelay: '0.6s',
+                    opacity: showInvitationText ? undefined : 0,
+                  }}
+                >
+                  <p
+                    style={{
+                      fontFamily: '"Jost", sans-serif',
+                      fontWeight: isWeddingHeirloom ? 500 : isMehendiBackdrop ? 600 : 400,
+                      fontSize: isWeddingHeirloom
+                        ? 'clamp(9.5px, calc(2.8 * var(--card-cqw, 1cqw)), 12px)'
+                        : isMehendiBackdrop
+                        ? 'clamp(10px, calc(2.6 * var(--card-cqw, 1cqw)), 13px)'
+                        : 'clamp(9px, calc(2.3 * var(--card-cqw, 1cqw)), 12px)',
+                      textTransform: 'uppercase',
+                      letterSpacing: isWeddingHeirloom ? '0.2em' : '0.22em',
+                      lineHeight: isWeddingHeirloom ? 1.8 : 1.2,
+                      color: isMoonlightHeirloom ? '#E8C98B' : labelColor,
+                      textShadow: letterpressShadow,
+                      textAlign: 'center',
+                      textWrap: 'balance',
+                      margin: 0,
+                    }}
+                  >
+                    {isMehendiBackdrop
+                      ? 'GURUMANDIR, KARACHI'
+                      : isWeddingHeirloom
+                      ? 'SHAHRA-E-FAISAL, KARACHI'
+                      : formatHeroCity(invitation.venueAddress)}
+                  </p>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Subtle Scroll Down indicator at the very bottom edge outside the frame */}
+        <div className="absolute bottom-[2.5%] left-0 right-0 flex justify-center items-center pointer-events-auto">
+          <button
+            onClick={scrollToContent}
+            type="button"
+            className={`flex flex-col items-center gap-0.5 cursor-pointer transition-opacity duration-700 hover:brightness-125 active:scale-95 ${
+              showInvitationText ? (isMoonlightHeirloom ? 'opacity-90 hover:opacity-100' : 'opacity-70 hover:opacity-100') : 'opacity-0 pointer-events-none'
+            }`}
+            aria-label="Scroll down to view full invitation details"
+          >
+            <span
+              style={{
+                fontFamily: '"Jost", sans-serif',
+                fontSize: 'clamp(8px, calc(2.2 * var(--card-cqw, 1cqw)), 10px)',
+                fontWeight: isMoonlightHeirloom ? 700 : 500,
+                letterSpacing: '0.18em',
+                color: isMidnightMoonlight ? '#0B2240' : isMaroonMoonlight ? '#4A1522' : labelColor,
+                textShadow: isMoonlightHeirloom
+                  ? '0 1px 4px rgba(255, 246, 229, 0.95)'
+                  : letterpressShadow,
+              }}
+            >
+              SCROLL DOWN
+            </span>
+            <ChevronDown
+              className="w-3 h-3 animate-bounce"
+              style={{ color: isMidnightMoonlight ? '#0B2240' : isMaroonMoonlight ? '#4A1522' : labelColor }}
+            />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 interface InvitationExperienceProps {
   invitation: InvitationData;
@@ -20,6 +997,144 @@ interface InvitationExperienceProps {
   onScrollLockChange?: (locked: boolean) => void;
 }
 
+// Compute bespoke luxury Open Invitation circular medallion button styling organically matched to each template
+function getOpenInvitationButtonTheme(templateId: string = '') {
+  const id = templateId?.toLowerCase() || '';
+
+  // 0. Mehfil-e-Milad Ivory Blossom Heirloom
+  if (id.includes('milad')) {
+    return {
+      bg: 'radial-gradient(circle at 35% 28%, #FFFFFF 0%, #FAF5ED 52%, #ECE0D2 100%)',
+      border: 'rgba(197, 168, 128, 0.95)',
+      innerBorder: 'rgba(197, 168, 128, 0.5)',
+      textColor: '#48283A',
+      subtextColor: '#7D4D65',
+      accentColor: '#C5A880',
+      glow: 'rgba(197, 168, 128, 0.4)',
+      shadow: '0 18px 45px rgba(72, 40, 58, 0.22), 0 0 24px rgba(197, 168, 128, 0.35), inset 0 2px 5px rgba(255,255,255,0.95), inset 0 -3px 6px rgba(197, 168, 128, 0.3)',
+      textShadow: '0 1px 1px rgba(255,255,255,0.95), 0 -1px 0.5px rgba(72,40,58,0.2)',
+    };
+  }
+
+  // 0a. Midnight Navy & Moonlight Heirloom (Midnight Navy Quilted Satin & Moonlit Gold Medallion)
+  if (id === 'midnight-moonlight-heirloom' || id.includes('midnight')) {
+    return {
+      bg: 'radial-gradient(circle at 35% 28%, #1C3E6B 0%, #0E2342 58%, #071326 100%)',
+      border: 'rgba(232, 201, 139, 0.95)',
+      innerBorder: 'rgba(255, 246, 229, 0.45)',
+      textColor: '#FFF6E5',
+      subtextColor: '#E8C98B',
+      accentColor: '#F6D68A',
+      glow: 'rgba(232, 201, 139, 0.4)',
+      shadow: '0 18px 45px rgba(5, 13, 28, 0.7), 0 0 26px rgba(232, 201, 139, 0.35), inset 0 2px 4px rgba(255,246,229,0.35), inset 0 -3px 8px rgba(0,0,0,0.65)',
+      textShadow: '0 2px 4px rgba(5, 12, 24, 0.9)',
+    };
+  }
+
+  // 0b. Maroon Velvet & Moonlight Heirloom (Velvet Maroon & Champagne Pearl Medallion)
+  if (id.includes('maroon') || id.includes('moonlight')) {
+    return {
+      bg: 'radial-gradient(circle at 35% 28%, #632130 0%, #3E111B 58%, #21070D 100%)',
+      border: 'rgba(232, 201, 139, 0.95)',
+      innerBorder: 'rgba(255, 246, 229, 0.45)',
+      textColor: '#FFF6E5',
+      subtextColor: '#E8C98B',
+      accentColor: '#F6D68A',
+      glow: 'rgba(232, 201, 139, 0.4)',
+      shadow: '0 18px 45px rgba(24, 4, 9, 0.65), 0 0 26px rgba(232, 201, 139, 0.35), inset 0 2px 4px rgba(255,246,229,0.35), inset 0 -3px 8px rgba(0,0,0,0.65)',
+      textShadow: '0 2px 4px rgba(18, 3, 7, 0.9)',
+    };
+  }
+
+  // 1. Classic Pearl & Organza Ribbon Heirloom (Bespoke Mother-of-Pearl & Gold Leaf Medallion)
+  if (id.includes('pearl') || id.includes('firefly') || id === 'firefly-classic-pearl') {
+    return {
+      bg: 'radial-gradient(circle at 35% 28%, #FFFFFF 0%, #FAF5ED 52%, #ECE0D2 100%)',
+      border: 'rgba(197, 168, 128, 0.95)',
+      innerBorder: 'rgba(197, 168, 128, 0.5)',
+      textColor: '#48283A',
+      subtextColor: '#7D4D65',
+      accentColor: '#C5A880',
+      glow: 'rgba(197, 168, 128, 0.4)',
+      shadow: '0 18px 45px rgba(72, 40, 58, 0.22), 0 0 24px rgba(197, 168, 128, 0.35), inset 0 2px 5px rgba(255,255,255,0.95), inset 0 -3px 6px rgba(197, 168, 128, 0.3)',
+      textShadow: '0 1px 1px rgba(255,255,255,0.95), 0 -1px 0.5px rgba(72,40,58,0.2)',
+    };
+  }
+
+  // 2. Emerald Mehndi / Reveal Envelope
+  if (id.includes('mehendi') || id.includes('mehndi') || id.includes('reveal')) {
+    return {
+      bg: 'radial-gradient(circle at 35% 28%, #144A32 0%, #0A2F1E 60%, #051A10 100%)',
+      border: 'rgba(245, 208, 97, 0.95)',
+      innerBorder: 'rgba(255, 230, 140, 0.5)',
+      textColor: '#FFF6D6',
+      subtextColor: '#F5D061',
+      accentColor: '#FFE68C',
+      glow: 'rgba(245, 208, 97, 0.45)',
+      shadow: '0 18px 45px rgba(0, 30, 15, 0.55), 0 0 26px rgba(245, 208, 97, 0.4), inset 0 2px 4px rgba(255,255,255,0.4), inset 0 -3px 8px rgba(0,0,0,0.6)',
+      textShadow: '0 2px 4px rgba(0,0,0,0.9)',
+    };
+  }
+
+  // 3. Sage Ginkgo Heirloom
+  if (id.includes('ginkgo') || id.includes('silk-veil')) {
+    return {
+      bg: 'radial-gradient(circle at 35% 28%, #FFFFFF 0%, #F5F7F1 50%, #E3E9DC 100%)',
+      border: 'rgba(152, 168, 136, 0.95)',
+      innerBorder: 'rgba(184, 192, 166, 0.5)',
+      textColor: '#2D3828',
+      subtextColor: '#4C5944',
+      accentColor: '#7E946A',
+      glow: 'rgba(152, 168, 136, 0.35)',
+      shadow: '0 18px 45px rgba(45, 56, 40, 0.2), 0 0 22px rgba(152, 168, 136, 0.3), inset 0 2px 5px rgba(255,255,255,0.95), inset 0 -3px 6px rgba(152, 168, 136, 0.25)',
+      textShadow: '0 1px 1px rgba(255,255,255,0.95)',
+    };
+  }
+
+  // 4. Burgundy Velvet Royal Heritage
+  if (id.includes('burgundy') || id.includes('velvet')) {
+    return {
+      bg: 'radial-gradient(circle at 35% 28%, #4A121E 0%, #2A080F 60%, #150307 100%)',
+      border: 'rgba(212, 175, 55, 0.95)',
+      innerBorder: 'rgba(255, 215, 0, 0.45)',
+      textColor: '#FFF3E0',
+      subtextColor: '#E6C280',
+      accentColor: '#FFD700',
+      glow: 'rgba(212, 175, 55, 0.4)',
+      shadow: '0 18px 45px rgba(40, 5, 12, 0.6), 0 0 26px rgba(212, 175, 55, 0.35), inset 0 2px 4px rgba(255,255,255,0.35), inset 0 -3px 8px rgba(0,0,0,0.6)',
+      textShadow: '0 2px 4px rgba(0,0,0,0.9)',
+    };
+  }
+
+  // 5. Rose Gold Blush
+  if (id.includes('rose-gold') || id.includes('blush')) {
+    return {
+      bg: 'radial-gradient(circle at 35% 28%, #FFFFFF 0%, #FDF3F5 50%, #F5DFE6 100%)',
+      border: 'rgba(197, 140, 155, 0.95)',
+      innerBorder: 'rgba(224, 176, 189, 0.5)',
+      textColor: '#5E2938',
+      subtextColor: '#8C4D60',
+      accentColor: '#C58C9B',
+      glow: 'rgba(197, 140, 155, 0.35)',
+      shadow: '0 18px 45px rgba(94, 41, 56, 0.22), 0 0 24px rgba(197, 140, 155, 0.3), inset 0 2px 5px rgba(255,255,255,0.95), inset 0 -3px 6px rgba(197, 140, 155, 0.25)',
+      textShadow: '0 1px 1px rgba(255,255,255,0.95)',
+    };
+  }
+
+  // Fallback (Royal Dark Gold)
+  return {
+    bg: 'radial-gradient(circle at 35% 28%, #2A2118 0%, #17110B 60%, #0D0906 100%)',
+    border: 'rgba(224, 184, 102, 0.9)',
+    innerBorder: 'rgba(255, 220, 130, 0.4)',
+    textColor: '#FFF8E7',
+    subtextColor: '#E0B866',
+    accentColor: '#F5D061',
+    glow: 'rgba(224, 184, 102, 0.35)',
+    shadow: '0 18px 45px rgba(0,0,0,0.6), 0 0 26px rgba(224, 184, 102, 0.35), inset 0 2px 4px rgba(255,255,255,0.35), inset 0 -3px 8px rgba(0,0,0,0.6)',
+    textShadow: '0 2px 4px rgba(0,0,0,0.9)',
+  };
+}
+
 export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
   invitation,
   template,
@@ -27,6 +1142,20 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
   className = '',
   onScrollLockChange,
 }) => {
+  const isMehendiBackdrop =
+    template.id === 'luxury-mehendi-backdrop' ||
+    template.id.includes('mehendi') ||
+    template.id.includes('mehndi');
+
+  const isMiladTemplate =
+    template.id === 'mehfil-e-milad' ||
+    template.id.includes('milad');
+
+  // Theme styling for the Open Invitation button matched to each template
+  const openBtnTheme = useMemo(() => {
+    return getOpenInvitationButtonTheme(template.id);
+  }, [template.id]);
+
   // Centralized music configuration for this template:
   // - Mehendi templates use user's uploaded best/Classic.mp3
   // - Rose Gold Blush Royal uses user's uploaded andriih-romantic-romantic-music-601649.mp3
@@ -52,31 +1181,23 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
   const [, setAudioError] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [volume, setVolume] = useState(0.88);
+  // View mode: 'fill' (immersive edge-to-edge full screen) vs 'fit' (complete uncropped video with all characters)
+  const [viewMode, setViewMode] = useState<'fill' | 'fit'>('fill');
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const cardSectionRef = useRef<HTMLDivElement | null>(null);
 
-  // Scroll locking: when video has started, is playing, and hasn't ended yet
-  const isScrollLocked = hasStarted && isPlaying && !videoEnded;
+  // User explicitly instructed: "SCROLL LOCK K SATH NAHI CHALANA THA"
+  // Keep scrolling free, natural, and never blocked at any time!
+  const isScrollLocked = false;
 
   useEffect(() => {
     if (onScrollLockChange) {
-      onScrollLockChange(isScrollLocked);
+      onScrollLockChange(false);
     }
-  }, [isScrollLocked, onScrollLockChange]);
-
-  // Clean, native scroll locking without breaking touch gestures or freezing iOS Safari
-  useEffect(() => {
-    if (isScrollLocked) {
-      const originalOverflow = document.body.style.overflow;
-      document.body.style.overflow = 'hidden';
-      return () => {
-        document.body.style.overflow = originalOverflow;
-      };
-    }
-  }, [isScrollLocked]);
+  }, [onScrollLockChange]);
 
   // Ensure iOS Safari WebKit playsinline and muted attributes are set on DOM element
   useEffect(() => {
@@ -239,19 +1360,22 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
     }
   }, [hasAudio, isMuted, volume]);
 
-  // Precise time synchronization & 3-seconds-before-end text reveal
+  // Precise time synchronization & bespoke text reveal
   const handleTimeUpdate = () => {
     if (!videoRef.current) return;
     const current = videoRef.current.currentTime;
     const dur = videoRef.current.duration || videoDuration || 10;
 
-    // 1. Exact 3-seconds-before-end text reveal
-    const textRevealTime = Math.max(0, dur - 3.0);
+    // 1. Text reveal: Reveal at least 3 seconds before the video ends
+    const textRevealTime =
+      typeof template.textRevealSeconds === 'number'
+        ? template.textRevealSeconds
+        : Math.max(0, dur - 3.2);
     if (current >= textRevealTime && !showInvitationText) {
       setShowInvitationText(true);
     }
 
-    // 2. For the benchmark template, music loops forever at full volume without cut-off
+    // 2. Continuous music volume sync
     if (audioRef.current && hasAudio && !isMuted) {
       if (audioRef.current.volume !== volume) {
         audioRef.current.volume = volume;
@@ -328,9 +1452,13 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
   useEffect(() => {
     if (videoError && hasStarted && isPlaying) {
       const dur = 10;
+      const revealDelay =
+        typeof template.textRevealSeconds === 'number'
+          ? template.textRevealSeconds
+          : Math.max(0, dur - 3);
       const textTimer = setTimeout(() => {
         setShowInvitationText(true);
-      }, Math.max(0, dur - 3) * 1000);
+      }, revealDelay * 1000);
 
       const endTimer = setTimeout(() => {
         setVideoEnded(true);
@@ -346,12 +1474,13 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
         clearTimeout(endTimer);
       };
     }
-  }, [videoError, hasStarted, isPlaying, hasAudio]);
+  }, [videoError, hasStarted, isPlaying, hasAudio, template.textRevealSeconds]);
 
   const scrollToContent = () => {
     setShowInvitationText(true);
+    setVideoEnded(true); // Release scroll lock immediately when user taps scroll down
     if (cardSectionRef.current) {
-      cardSectionRef.current.scrollIntoView({ behavior: 'smooth' });
+      cardSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   };
 
@@ -373,6 +1502,8 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
 
   const kickerFontClass = (() => {
     switch (template.kickerFont) {
+      case 'cormorant':
+        return 'font-cormorant';
       case 'cinzel':
         return 'font-cinzel';
       case 'marcellus':
@@ -382,10 +1513,62 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
     }
   })();
 
-  // End frame contrast colors tailored per video
-  const coupleNameColor = template.endFrameTextColor || '#ffd700';
-  const lineageColor = template.endFrameSubtextColor || '#fdf0d5';
-  const kickerColor = template.endFrameKickerColor || '#f3cf7a';
+  const isPearlHeirloom = template.id === 'firefly-classic-pearl';
+  const isMaroonMoonlight = template.id === 'maroon-moonlight-heirloom';
+  const isMidnightMoonlight = template.id === 'midnight-moonlight-heirloom';
+  const isMoonlightHeirloom = isMaroonMoonlight || isMidnightMoonlight;
+
+  const isSageGinkgo =
+    template.id === 'ginkgo-silk-veil' ||
+    template.id === 'ginkgo-organza-ribbon';
+
+  const isStationeryTemplate =
+    isPearlHeirloom ||
+    isMoonlightHeirloom ||
+    template.id === 'regal-emerald-gold-mehndi' ||
+    template.id === 'mehfil-e-milad' ||
+    template.id.includes('milad') ||
+    isSageGinkgo;
+
+  // Determine if template has a light end-frame stationery card
+  const isLightCard =
+    !isMoonlightHeirloom &&
+    (isStationeryTemplate ||
+      template.id === 'pakistani-wedding-heritage' ||
+      (template.endFrameTextColor &&
+        !template.endFrameTextColor.toLowerCase().startsWith('#f') &&
+        !template.endFrameTextColor.toLowerCase().startsWith('#d') &&
+        !template.endFrameTextColor.toLowerCase().startsWith('#e')));
+
+  // End frame contrast colors tailored per video: Never white text on light cards!
+  const coupleNameColor = isMehendiBackdrop
+    ? '#FFE68C'
+    : template.endFrameTextColor || (isLightCard ? '#2D3828' : '#FFDF9E');
+  const lineageColor = isMehendiBackdrop
+    ? '#F5D061'
+    : template.endFrameSubtextColor || (isLightCard ? '#3E4A37' : '#FBE8DA');
+  const kickerColor = isMehendiBackdrop
+    ? '#F5D061'
+    : template.endFrameKickerColor || (isLightCard ? '#876612' : '#DFC285');
+  const pageBg = isLightCard
+    ? template.themeColors.background || '#FAF7F5'
+    : template.themeColors.background || '#15100e';
+
+  const textShadowPrimary = isMidnightMoonlight
+    ? '0 2px 10px rgba(5, 14, 28, 0.94), 0 1px 2px rgba(0, 0, 0, 0.8)'
+    : isMaroonMoonlight
+    ? '0 2px 10px rgba(24, 4, 9, 0.92), 0 1px 2px rgba(0, 0, 0, 0.78)'
+    : isStationeryTemplate
+    ? '0 1px 0 rgba(255,255,255,0.55), 0 -1px 0 rgba(0,0,0,0.18)'
+    : isLightCard
+    ? '0 1px 1px rgba(255,255,255,0.95), 0 2px 10px rgba(90,40,55,0.2)'
+    : '0 2px 14px rgba(0,0,0,0.95), 0 0 30px rgba(0,0,0,0.85), 0 1px 3px rgba(0,0,0,1)';
+
+  const textShadowSubtle = isStationeryTemplate && !isMoonlightHeirloom
+    ? 'text-letterpress'
+    : isLightCard
+    ? 'drop-shadow-[0_1px_1px_rgba(255,255,255,0.85)]'
+    : 'drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]';
 
   return (
     <div
@@ -396,9 +1579,33 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
           : 'min-h-screen overflow-y-auto'
       } font-lora selection:bg-[#fbe8da] selection:text-[#864e3c] ${className}`}
       style={{
-        backgroundColor: template.themeColors.background || '#15100e',
+        backgroundColor: pageBg,
       }}
     >
+      {/* Wedding background for Pearl & Organza Ribbon Heirloom */}
+      {isPearlHeirloom && (
+        <div
+          className="fixed inset-0 bg-cover bg-center pointer-events-none select-none z-0 opacity-20"
+          style={{
+            backgroundImage: `url('/assets/backgrounds/wedding_background.jpg')`,
+            backgroundPosition: 'center center',
+          }}
+        />
+      )}
+      {/* Maroon or Midnight Moonlight floral backdrop behind viewport */}
+      {isMoonlightHeirloom && (
+        <div
+          className="fixed inset-0 bg-cover bg-center pointer-events-none select-none z-0 opacity-30"
+          style={{
+            backgroundImage: `url('${
+              isMidnightMoonlight
+                ? '/assets/backgrounds/midnight_wedding_bg.jpg'
+                : '/assets/backgrounds/maroon_wedding_bg.jpg'
+            }')`,
+            backgroundPosition: 'center center',
+          }}
+        />
+      )}
       {/* Central Audio Element: exclusively enabled for templates with music with infinite looping */}
       {hasAudio && (
         <audio
@@ -437,31 +1644,49 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
         </div>
       )}
 
-      {/* Floating Replay Action (Positioned offset on mobile to never overlap Back to Gallery) */}
+
+
+      {/* Small Replay button placed cleanly on side (never in the middle of the screen) */}
       {(videoEnded || showInvitationText) && hasStarted && (
-        <div className="fixed top-16 left-4 sm:top-4 sm:left-44 z-40 flex items-center gap-2">
+        <div className="fixed bottom-6 right-5 z-40">
           <button
             onClick={handleReplay}
             type="button"
-            title="Replay opening animation from beginning"
-            className="flex items-center gap-1.5 px-3.5 sm:px-4 py-2 rounded-full bg-black/80 hover:bg-black/95 text-[#ffd700] text-xs font-semibold shadow-xl border border-[#ffd700]/50 backdrop-blur-md transition-all cursor-pointer hover:scale-105 active:scale-95"
+            title="Replay video"
+            className="flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-black/75 hover:bg-black/95 text-[#F5D061] shadow-2xl border border-[#F5D061]/50 backdrop-blur-md transition-all cursor-pointer hover:scale-110 active:scale-95"
+            aria-label="Replay"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>{hasAudio ? 'Replay Video & Music' : 'Replay Video'}</span>
+            <RotateCcw className="w-4 h-4" />
           </button>
         </div>
       )}
 
       {/* ========================================================
           1. IMMERSIVE FULL-SCREEN CINEMATIC VIDEO VIEWPORT (100dvh)
-          Locked from scrolling during video animation
+          Supports edge-to-edge Full Screen & Fit Video mode
          ======================================================== */}
-      <section className="relative w-full h-[100dvh] min-h-[560px] flex flex-col items-center justify-between p-4 sm:p-8 overflow-hidden select-none bg-black">
+      <section
+        onClick={() => {
+          if (!hasStarted) {
+            handleStartPlayback();
+          }
+        }}
+        onDoubleClick={() => setViewMode((prev) => (prev === 'fill' ? 'fit' : 'fill'))}
+        className="relative w-full h-[100dvh] min-h-[100dvh] flex flex-col items-center justify-between p-0 sm:p-6 lg:p-8 overflow-hidden select-none cursor-pointer"
+        style={{
+          backgroundColor: pageBg,
+        }}
+      >
         {/* Background Video / Opening Frame Layer */}
-        <div className="absolute inset-0 z-0 overflow-hidden flex items-center justify-center bg-black">
+        <div
+          className="absolute inset-0 z-0 overflow-hidden flex items-center justify-center"
+          style={{
+            backgroundColor: pageBg,
+          }}
+        >
           {/* Ambient diffused background reflection matching video frame colors */}
           <div
-            className="absolute inset-0 bg-cover bg-center filter blur-3xl scale-125 opacity-40 pointer-events-none transition-opacity duration-1000"
+            className="absolute inset-0 bg-cover bg-center filter blur-3xl scale-125 opacity-55 pointer-events-none transition-opacity duration-1000"
             style={{
               backgroundImage: `url('${template.thumbnailPath}')`,
             }}
@@ -471,12 +1696,12 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
-              background: `radial-gradient(ellipse at center, transparent 35%, ${template.themeColors.background} 90%)`,
+              background: `radial-gradient(ellipse at center, transparent 35%, ${pageBg} 90%)`,
               opacity: 0.85,
             }}
           />
 
-          {/* Actual Video Element - Full Frame Uncropped (muted={true} for iOS Safari compatibility) */}
+          {/* Actual Video Element - Full screen edge-to-edge in fill mode, complete uncropped in fit mode */}
           {!videoError && (
             <video
               ref={videoRef}
@@ -494,15 +1719,41 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
               onPause={handleVideoPause}
               onSeeked={handleVideoSeeked}
               onError={() => setVideoError(true)}
-              className="relative z-10 w-full h-full object-contain object-center drop-shadow-[0_12px_45px_rgba(0,0,0,0.85)] brightness-[0.98]"
+              className={`relative z-10 w-full h-full ${
+                template.aspectRatio === '9:16' || isStationeryTemplate
+                  ? 'max-w-[min(100vw,calc(100dvh*9/16),460px)] object-cover'
+                  : viewMode === 'fill'
+                  ? 'object-cover'
+                  : 'object-contain'
+              } object-center transition-all duration-300 drop-shadow-[0_12px_45px_rgba(0,0,0,0.85)] brightness-[0.98]`}
+            />
+          )}
+
+          {/* Ultra-crisp end-frame canvas for Maroon & Midnight Moonlight Heirloom */}
+          {isMoonlightHeirloom && (videoEnded || videoError) && (
+            <img
+              src={
+                isMidnightMoonlight
+                  ? '/assets/backgrounds/midnight_wedding_bg.jpg'
+                  : '/assets/backgrounds/maroon_wedding_bg.jpg'
+              }
+              alt={
+                isMidnightMoonlight
+                  ? 'Midnight Navy Moonlight Stationery Frame'
+                  : 'Maroon Velvet Moonlight Stationery Frame'
+              }
+              referrerPolicy="no-referrer"
+              className="absolute inset-y-0 left-1/2 -translate-x-1/2 z-[12] w-full h-full max-w-[min(100vw,calc(100dvh*9/16),460px)] object-cover object-center pointer-events-none select-none transition-opacity duration-700 opacity-100"
             />
           )}
 
           {/* Fallback Graphic Simulation if video fails to decode */}
-          {videoError && (
+          {videoError && !isMoonlightHeirloom && (
             <div className="relative z-10 w-full h-full flex items-center justify-center bg-radial from-[#351b14] via-[#21110c] to-[#120806]">
               <div
-                className={`absolute inset-0 bg-contain bg-center bg-no-repeat opacity-95 transition-transform duration-3000 ease-out ${
+                className={`absolute inset-0 ${
+                  viewMode === 'fill' ? 'bg-cover' : 'bg-contain'
+                } bg-center bg-no-repeat opacity-95 transition-transform duration-3000 ease-out ${
                   videoEnded ? 'scale-105' : 'scale-100'
                 }`}
                 style={{
@@ -513,8 +1764,30 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
             </div>
           )}
 
-          {/* Ambient Vignette only for contrast, keeping frame clear */}
-          <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-transparent to-black/80 z-10 pointer-events-none" />
+          {/* Ambient Vignette for contrast (bypassed for stationery heirloom templates to preserve crisp paper contrast) */}
+          {!isStationeryTemplate && (
+            isLightCard ? (
+              <div className="absolute inset-0 bg-gradient-to-b from-white/10 via-transparent to-[#f2eaee]/50 z-10 pointer-events-none" />
+            ) : (
+              <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-transparent to-black/75 z-10 pointer-events-none" />
+            )
+          )}
+
+          {/* Seamless bottom fade that organically blends the video into the stationery card with zero gap */}
+          <div
+            className={`absolute inset-x-0 bottom-0 ${
+              isMoonlightHeirloom
+                ? 'h-3'
+                : isStationeryTemplate
+                ? 'h-14 sm:h-16'
+                : 'h-36 sm:h-44'
+            } pointer-events-none z-[15]`}
+            style={{
+              background: isMoonlightHeirloom
+                ? `linear-gradient(to bottom, transparent 0%, ${pageBg}85 100%)`
+                : `linear-gradient(to bottom, transparent 0%, ${pageBg}60 45%, ${pageBg} 100%)`,
+            }}
+          />
         </div>
 
         {/* -----------------------------------------------------------------
@@ -522,174 +1795,284 @@ export const InvitationExperience: React.FC<InvitationExperienceProps> = ({
             Floating luxury play button over pristine first frame
            ----------------------------------------------------------------- */}
         {!hasStarted && (
-          <div className="absolute inset-0 z-30 flex flex-col items-center justify-center p-6 transition-opacity duration-500">
+          <div className="absolute inset-0 z-30 flex flex-col items-center justify-end pb-16 sm:pb-24 p-6 transition-opacity duration-500 pointer-events-none">
             <button
-              onClick={handleStartPlayback}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleStartPlayback();
+              }}
               type="button"
-              className="group relative flex flex-col items-center justify-center cursor-pointer focus:outline-hidden"
-              aria-label="Play animated invitation reveal with background music"
+              className="group relative pointer-events-auto flex flex-col items-center justify-center w-28 h-28 sm:w-32 sm:h-32 rounded-full border-2 backdrop-blur-md transition-all duration-300 hover:scale-105 active:scale-95 cursor-pointer select-none"
+              style={{
+                background: openBtnTheme.bg,
+                borderColor: openBtnTheme.border,
+                boxShadow: openBtnTheme.shadow,
+              }}
+              aria-label="Open Wedding Invitation"
             >
-              {/* Gold aura behind button */}
-              <span className="absolute -inset-4 rounded-full bg-[#d4af37]/35 blur-md group-hover:scale-120 transition-transform duration-500 animate-pulse pointer-events-none" />
+              {/* Inner delicate hairline circular outline */}
+              <span
+                className="absolute inset-[5px] rounded-full border pointer-events-none"
+                style={{ borderColor: openBtnTheme.innerBorder }}
+              />
 
-              {/* Central Luxury Gold & Terracotta Play Medallion */}
-              <div className="relative w-22 h-22 sm:w-28 sm:h-28 rounded-full bg-gradient-to-tr from-[#7c3327] via-[#9e4c36] to-[#cfa34b] border-2 border-[#ffd700] text-white flex items-center justify-center shadow-[0_12px_40px_rgba(0,0,0,0.8)] group-hover:scale-110 group-active:scale-95 transition-all duration-300">
-                <Play className="w-10 h-10 sm:w-12 sm:h-12 ml-1 text-[#fff6e8] fill-[#fff6e8] drop-shadow-md" />
-              </div>
+              {/* Sparkle icon at top of circle */}
+              <Sparkles
+                className="w-4 h-4 mb-1 animate-pulse shrink-0"
+                style={{ color: openBtnTheme.accentColor }}
+              />
 
-              {/* Clear High Contrast Badge */}
-              <div className="mt-5 px-6 py-2.5 rounded-full bg-black/75 border border-[#ffd700]/70 shadow-2xl flex flex-col items-center">
-                <span className="font-playfair text-xs sm:text-sm font-bold tracking-[0.25em] text-[#ffd700] uppercase drop-shadow-lg">
-                  Open Invitation
-                </span>
-              </div>
-              <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-white/95 px-4 py-1 rounded-full bg-black/60 border border-[#ffd700]/30 backdrop-blur-sm shadow-md">
-                {hasAudio && <Volume2 className="w-3.5 h-3.5 text-[#ffd700]" />}
-                <span>
-                  {hasAudio
-                    ? 'Tap to experience wedding reveal & romantic music'
-                    : 'Tap to experience wedding ceremony reveal'}
-                </span>
-              </div>
+              {/* Stacked Round Circle Text */}
+              <span
+                className="font-cinzel text-[11px] sm:text-xs font-bold tracking-[0.24em] uppercase leading-tight text-center pl-0.5"
+                style={{
+                  color: openBtnTheme.textColor,
+                  textShadow: openBtnTheme.textShadow,
+                }}
+              >
+                OPEN
+              </span>
+              <span
+                className="font-cinzel text-[8px] sm:text-[9px] font-semibold tracking-[0.22em] uppercase leading-tight text-center pl-0.5 mt-0.5"
+                style={{
+                  color: openBtnTheme.subtextColor,
+                  textShadow: openBtnTheme.textShadow,
+                }}
+              >
+                INVITATION
+              </span>
+
+              {/* Subtle decorative dot at bottom of circle */}
+              <div
+                className="w-1.5 h-1.5 rounded-full mt-1.5 opacity-80"
+                style={{ backgroundColor: openBtnTheme.accentColor }}
+              />
             </button>
           </div>
         )}
 
         {/* -----------------------------------------------------------------
-            B. TOP KICKER (Revealed strictly at duration - 3 seconds)
+            HERO OVERLAY TEXT & CALLIGRAPHY
+            For Heirloom Stationery Templates: bespoke ogee-framed container layout
+            For other templates: classic responsive typography stack
            ----------------------------------------------------------------- */}
-        <div
-          className={`relative z-20 text-center pt-8 max-w-lg mx-auto transition-all duration-1000 ease-out ${
-            showInvitationText
-              ? 'opacity-100 translate-y-0'
-              : 'opacity-0 -translate-y-4 pointer-events-none'
-          }`}
-        >
-          <p
-            className={`${kickerFontClass} text-xs sm:text-sm tracking-[0.22em] uppercase font-bold drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]`}
-            style={{ color: kickerColor }}
-          >
-            {invitation.eventTitle || 'Wedding Celebration'}
-          </p>
-          <div className="flex items-center justify-center gap-2 mt-2">
-            <span className="w-8 h-[1px]" style={{ backgroundColor: kickerColor }}></span>
-            <Heart className="w-3 h-3 fill-current" style={{ color: kickerColor }} />
-            <span className="w-8 h-[1px]" style={{ backgroundColor: kickerColor }}></span>
-          </div>
-        </div>
-
-        {/* -----------------------------------------------------------------
-            C. COUPLE CALLIGRAPHY & LINEAGE
-            (Revealed strictly at duration - 3 seconds, prominent & contrast matched)
-           ----------------------------------------------------------------- */}
-        <div
-          className={`relative z-20 text-center my-auto px-4 max-w-xl mx-auto flex flex-col items-center transition-all duration-1000 ease-out ${
-            showInvitationText
-              ? 'opacity-100 translate-y-0'
-              : 'opacity-0 translate-y-6 pointer-events-none'
-          }`}
-        >
-          {/* Groom Name with responsive clamp so it never overflows */}
-          <h1
-            className={`${calligraphyFontClass} font-normal leading-[1.08] tracking-wide text-balance break-words max-w-full px-2`}
-            style={{
-              color: coupleNameColor,
-              fontSize: 'clamp(2rem, 6.5vw, 4.2rem)',
-              textShadow:
-                '0 2px 14px rgba(0,0,0,0.95), 0 0 30px rgba(0,0,0,0.85), 0 1px 3px rgba(0,0,0,1)',
-            }}
-          >
-            {invitation.groomName}
-          </h1>
-
-          {/* Groom Parents & Qualifications */}
-          <div className="my-1 space-y-0.5 text-center drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] max-w-md mx-auto">
-            <p
-              className="font-lora text-xs sm:text-sm font-medium leading-relaxed"
-              style={{ color: lineageColor }}
+        {isStationeryTemplate ? (
+          <StationeryHeroTextBlock
+            invitation={invitation}
+            template={template}
+            showInvitationText={showInvitationText}
+            scrollToContent={scrollToContent}
+          />
+        ) : (
+          <>
+            {/* -----------------------------------------------------------------
+                B. TOP KICKER (Revealed strictly at duration - 3 seconds)
+               ----------------------------------------------------------------- */}
+            <div
+              className={`relative z-20 text-center pt-16 sm:pt-8 px-4 max-w-lg mx-auto transition-all duration-1000 ease-out ${
+                showInvitationText
+                  ? 'opacity-100 translate-y-0'
+                  : 'opacity-0 -translate-y-4 pointer-events-none'
+              }`}
             >
-              {invitation.groomParents}
-            </p>
-            {invitation.groomEducation && (
               <p
-                className={`${kickerFontClass} text-[11px] sm:text-xs tracking-wider font-semibold`}
+                className={`${kickerFontClass} text-xs sm:text-sm tracking-[0.24em] uppercase font-bold drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]`}
                 style={{ color: kickerColor }}
               >
-                {invitation.groomEducation}
+                {isMehendiBackdrop ? 'MEHNDI CEREMONY' : (invitation.eventTitle || 'Wedding Celebration')}
               </p>
-            )}
-          </div>
 
-          {/* Balanced Ampersand */}
-          <div className="my-0.5 flex items-center justify-center">
-            <span
-              className="font-script text-2xl sm:text-3.5xl italic drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]"
-              style={{ color: kickerColor }}
+              {/* Full Arabic Bismillah */}
+              {isMehendiBackdrop && (
+                <div className="mt-2.5 mb-1 select-none text-center">
+                  <p
+                    className="text-2xl sm:text-3xl md:text-4xl text-balance leading-normal font-medium drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]"
+                    style={{
+                      fontFamily: '"Amiri", "Scheherazade New", "Traditional Arabic", serif',
+                      color: '#FFE68C',
+                      direction: 'rtl',
+                    }}
+                  >
+                    بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
+                  </p>
+                </div>
+              )}
+
+              <div className="flex items-center justify-center gap-2 mt-2">
+                <span className="w-8 h-[1px]" style={{ backgroundColor: kickerColor }}></span>
+                <Heart className="w-3 h-3 fill-current" style={{ color: kickerColor }} />
+                <span className="w-8 h-[1px]" style={{ backgroundColor: kickerColor }}></span>
+              </div>
+            </div>
+
+            {/* -----------------------------------------------------------------
+                C. COUPLE CALLIGRAPHY & LINEAGE
+                (Revealed strictly at duration - 3 seconds or template.textRevealSeconds, prominent & contrast matched)
+               ----------------------------------------------------------------- */}
+            <div
+              className={`relative z-20 text-center my-auto px-4 max-w-xl mx-auto flex flex-col items-center transition-all duration-1000 ease-out ${
+                showInvitationText
+                  ? 'opacity-100 translate-y-0'
+                  : 'opacity-0 translate-y-6 pointer-events-none'
+              }`}
             >
-              &
-            </span>
-          </div>
-
-          {/* Bride Name with responsive clamp */}
-          <h1
-            className={`${calligraphyFontClass} font-normal leading-[1.08] tracking-wide text-balance break-words max-w-full px-2`}
-            style={{
-              color: coupleNameColor,
-              fontSize: 'clamp(2rem, 6.5vw, 4.2rem)',
-              textShadow:
-                '0 2px 14px rgba(0,0,0,0.95), 0 0 30px rgba(0,0,0,0.85), 0 1px 3px rgba(0,0,0,1)',
-            }}
-          >
-            {invitation.brideName}
-          </h1>
-
-          {/* Bride Parents & Qualifications */}
-          <div className="my-1.5 space-y-0.5 text-center drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] max-w-md mx-auto">
-            <p
-              className="font-lora text-xs sm:text-sm font-medium leading-relaxed"
-              style={{ color: lineageColor }}
-            >
-              {invitation.brideParents}
-            </p>
-            {invitation.brideEducation && (
-              <p
-                className={`${kickerFontClass} text-[11px] sm:text-xs tracking-wider font-semibold`}
-                style={{ color: kickerColor }}
+              {/* Groom Name with responsive clamp so it never overflows */}
+              <h1
+                className={`${calligraphyFontClass} font-normal leading-[1.08] tracking-wide text-balance break-words max-w-full px-2`}
+                style={{
+                  color: coupleNameColor,
+                  fontSize: 'clamp(2.1rem, 7.2vw, 4rem)',
+                  textShadow: textShadowPrimary,
+                }}
               >
-                {invitation.brideEducation}
-              </p>
-            )}
-          </div>
-        </div>
+                {isMehendiBackdrop ? (
+                  <>
+                    <span className="block">Dr Mohammad</span>
+                    <span className="block mt-0.5">Danyal Bawa</span>
+                  </>
+                ) : (
+                  invitation.groomName
+                )}
+              </h1>
 
-        {/* -----------------------------------------------------------------
-            D. BOTTOM SCROLL PROMPT: "SCROLL \/"
-            (Revealed alongside the invitation text, activates smooth scrolling)
-           ----------------------------------------------------------------- */}
-        <div
-          className={`relative z-20 flex flex-col items-center pb-6 transition-all duration-1000 ease-out ${
-            showInvitationText
-              ? 'opacity-100 translate-y-0'
-              : 'opacity-0 translate-y-4 pointer-events-none'
-          }`}
-        >
-          <button
-            onClick={scrollToContent}
-            type="button"
-            className="flex flex-col items-center gap-1 hover:brightness-125 transition-all cursor-pointer group"
-          >
-            <span
-              className={`${kickerFontClass} text-[11px] sm:text-xs tracking-[0.25em] uppercase font-bold drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)] group-hover:scale-105 transition-transform`}
-              style={{ color: kickerColor }}
+              {/* Groom Parents */}
+              <div className={`my-1 space-y-0.5 text-center ${textShadowSubtle} max-w-md mx-auto`}>
+                <p
+                  className="font-lora text-xs sm:text-sm font-medium leading-relaxed"
+                  style={{ color: lineageColor }}
+                >
+                  {isMehendiBackdrop
+                    ? 'Son of Mr and Mrs Sajjad Hussain Bawa'
+                    : invitation.groomParents}
+                </p>
+                {invitation.groomEducation && !isMehendiBackdrop && (
+                  <p
+                    className={`${kickerFontClass} text-[11px] sm:text-xs tracking-wider font-semibold`}
+                    style={{ color: kickerColor }}
+                  >
+                    {invitation.groomEducation}
+                  </p>
+                )}
+              </div>
+
+              {/* Balanced Ampersand */}
+              <div className="my-0.5 flex items-center justify-center">
+                <span
+                  className={`font-script text-2xl sm:text-3.5xl italic ${textShadowSubtle}`}
+                  style={{ color: kickerColor }}
+                >
+                  &
+                </span>
+              </div>
+
+              {/* Bride Name with responsive clamp */}
+              <h1
+                className={`${calligraphyFontClass} font-normal leading-[1.08] tracking-wide text-balance break-words max-w-full px-2`}
+                style={{
+                  color: coupleNameColor,
+                  fontSize: 'clamp(2.1rem, 7.2vw, 4rem)',
+                  textShadow: textShadowPrimary,
+                }}
+              >
+                {isMehendiBackdrop ? (
+                  <>
+                    <span className="block">Dr. Maham</span>
+                    <span className="block mt-0.5">Fatima</span>
+                  </>
+                ) : (
+                  invitation.brideName
+                )}
+              </h1>
+
+              {/* Bride Parents */}
+              <div className={`my-1.5 space-y-0.5 text-center ${textShadowSubtle} max-w-md mx-auto`}>
+                <p
+                  className="font-lora text-xs sm:text-sm font-medium leading-relaxed"
+                  style={{ color: lineageColor }}
+                >
+                  {isMehendiBackdrop
+                    ? 'Daughter of Mr and Mrs Aftab Alam Rajani'
+                    : invitation.brideParents}
+                </p>
+                {invitation.brideEducation && !isMehendiBackdrop && (
+                  <p
+                    className={`${kickerFontClass} text-[11px] sm:text-xs tracking-wider font-semibold`}
+                    style={{ color: kickerColor }}
+                  >
+                    {invitation.brideEducation}
+                  </p>
+                )}
+              </div>
+
+              {/* Date & Venue on Hero Overlay before scroll */}
+              <div className={`mt-3 mb-1 flex flex-col items-center gap-1.5 text-center ${textShadowSubtle}`}>
+                <div
+                  className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border text-xs sm:text-sm font-semibold shadow-md backdrop-blur-xs"
+                  style={{
+                    borderColor: isMehendiBackdrop ? 'rgba(245, 208, 97, 0.45)' : 'rgba(255, 255, 255, 0.25)',
+                    backgroundColor: isMehendiBackdrop ? 'rgba(6, 35, 23, 0.75)' : 'rgba(0, 0, 0, 0.35)',
+                    color: isMehendiBackdrop ? '#FFE68C' : kickerColor,
+                  }}
+                >
+                  <Calendar className="w-3.5 h-3.5 shrink-0" />
+                  <span className="font-cormorant font-bold text-sm sm:text-base tracking-wider">
+                    {isMehendiBackdrop ? '18th of December 2026' : (invitation.eventDate ? formatHeroDate(invitation.eventDate) : '18th of December 2026')}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1.5 text-xs sm:text-sm">
+                  <MapPin className="w-3.5 h-3.5 shrink-0" style={{ color: isMehendiBackdrop ? '#F5D061' : kickerColor }} />
+                  <span
+                    className="font-cormorant font-bold text-sm sm:text-base tracking-wide"
+                    style={{ color: isMehendiBackdrop ? '#F5D061' : coupleNameColor }}
+                  >
+                    {isMehendiBackdrop
+                      ? 'Flat A-2 Katchi Apartment, Gurumandir'
+                      : isPearlHeirloom
+                      ? 'Grand Palace'
+                      : (invitation.venueName === 'Grand Palace Shahra-e-Faisal' ? 'Grand Palace' : invitation.venueName || 'Grand Palace')}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* -----------------------------------------------------------------
+                D. BOTTOM SCROLL PROMPT: "SCROLL DOWN \/"
+                (Revealed alongside the invitation text, sits right on the seamless transition zone)
+               ----------------------------------------------------------------- */}
+            <div
+              className={`relative z-20 flex flex-col items-center pb-8 sm:pb-6 transition-all duration-1000 ease-out ${
+                showInvitationText
+                  ? 'opacity-100 translate-y-0'
+                  : 'opacity-0 translate-y-4 pointer-events-none'
+              }`}
             >
-              SCROLL
-            </span>
-            <ChevronDown
-              className="w-5 h-5 animate-bounce drop-shadow-[0_2px_8px_rgba(0,0,0,0.95)]"
-              style={{ color: kickerColor }}
-            />
-          </button>
-        </div>
+              <button
+                onClick={scrollToContent}
+                type="button"
+                className="flex flex-col items-center gap-1.5 hover:brightness-125 transition-all cursor-pointer group active:scale-95"
+                aria-label="Scroll down to view full wedding ceremony details"
+              >
+                <span
+                  className={`${kickerFontClass} text-[10px] sm:text-xs tracking-[0.28em] uppercase font-bold ${textShadowSubtle} group-hover:scale-105 transition-transform`}
+                  style={{ color: kickerColor }}
+                >
+                  SCROLL DOWN
+                </span>
+                <div
+                  className={`w-8 h-8 rounded-full border border-current/30 flex items-center justify-center shadow-lg group-hover:border-current transition-colors ${
+                    isLightCard ? 'bg-white/60 backdrop-blur-xs' : 'bg-black/40 backdrop-blur-xs'
+                  }`}
+                >
+                  <ChevronDown
+                    className="w-4 h-4 animate-bounce"
+                    style={{ color: kickerColor }}
+                  />
+                </div>
+              </button>
+            </div>
+          </>
+        )}
       </section>
 
       {/* ========================================================

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { MessageCircle } from 'lucide-react';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { Hero } from './components/home/Hero';
@@ -16,55 +17,96 @@ import { InvitationExperience } from './components/invitation/InvitationExperien
 import { TEMPLATES, getTemplateById } from './data/templates';
 import { BENCHMARK_INVITATION, SAMPLE_INVITATIONS } from './data/sampleInvitations';
 import { InvitationData, InvitationTemplate } from './types';
-import { getCurrentDraft, getSavedInvitations, saveCurrentDraft } from './utils/storage';
+import { getCurrentDraft, getSavedInvitations } from './utils/storage';
+import {
+  resolveTemplateIdFromPath,
+  getStudioWhatsAppUrl,
+  STUDIO_WHATSAPP_DISPLAY,
+} from './utils/share';
 
 export default function App() {
+  const defaultInvite =
+    SAMPLE_INVITATIONS.find((s) => s.id === 'demo-maroon-daniyal-maham') ||
+    SAMPLE_INVITATIONS.find((s) => s.id === 'demo-daniyal-maham') ||
+    BENCHMARK_INVITATION;
+  const defaultTemplate =
+    getTemplateById('maroon-moonlight-heirloom') || getTemplateById(defaultInvite.templateId);
+
   const [currentPage, setCurrentPage] = useState<string>('home');
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
-  const [currentInvitation, setCurrentInvitation] = useState<InvitationData>(BENCHMARK_INVITATION);
-  const [selectedTemplate, setSelectedTemplate] = useState<InvitationTemplate>(
-    getTemplateById(BENCHMARK_INVITATION.templateId)
-  );
+  const [currentInvitation, setCurrentInvitation] = useState<InvitationData>(defaultInvite);
+  const [selectedTemplate, setSelectedTemplate] = useState<InvitationTemplate>(defaultTemplate);
 
-  // Check URL query params on initial load
+  // Check short invite URL path (/wedding-invite, /maroon-invite, /mehendi-invite, /milad-invite) or query params
   useEffect(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const pageParam = params.get('page');
-      const templateParam = params.get('template');
-      const inviteIdParam = params.get('id');
+    const syncFromUrl = () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const pageParam = params.get('page');
+        const templateParam = params.get('template');
+        const inviteIdParam = params.get('i') || params.get('id');
+        const slugTemplateId = resolveTemplateIdFromPath(window.location.pathname);
 
-      if (templateParam) {
-        const found = getTemplateById(templateParam);
-        setSelectedTemplate(found);
-      }
+        const resolvedTemplateId = slugTemplateId || templateParam;
 
-      if (inviteIdParam) {
-        const allSaved = getSavedInvitations();
-        const foundInvite = allSaved.find((i) => i.id === inviteIdParam);
-        if (foundInvite) {
-          setCurrentInvitation(foundInvite);
-          setSelectedTemplate(getTemplateById(foundInvite.templateId));
+        if (resolvedTemplateId) {
+          const found = getTemplateById(resolvedTemplateId);
+          setSelectedTemplate(found);
+          const matchingSample = SAMPLE_INVITATIONS.find((s) => s.templateId === resolvedTemplateId);
+          if (matchingSample) {
+            setCurrentInvitation(matchingSample);
+          }
         }
-      }
 
-      if (pageParam === 'invite') {
-        setCurrentPage('invite');
-      } else if (pageParam) {
-        setCurrentPage(pageParam);
-      } else {
-        const savedDraft = getCurrentDraft();
-        if (savedDraft) {
-          setCurrentInvitation(savedDraft);
-          setSelectedTemplate(getTemplateById(savedDraft.templateId));
+        if (inviteIdParam) {
+          const allSaved = getSavedInvitations();
+          const foundInvite =
+            allSaved.find((i) => i.id === inviteIdParam) ||
+            SAMPLE_INVITATIONS.find((i) => i.id === inviteIdParam);
+          if (foundInvite) {
+            setCurrentInvitation(foundInvite);
+            setSelectedTemplate(getTemplateById(foundInvite.templateId));
+          }
         }
+
+        if (slugTemplateId || pageParam === 'invite') {
+          setCurrentPage('invite');
+        } else if (pageParam) {
+          setCurrentPage(pageParam);
+        } else {
+          setCurrentPage('home');
+          const savedDraft = getCurrentDraft();
+          if (savedDraft) {
+            setCurrentInvitation(savedDraft);
+            setSelectedTemplate(getTemplateById(savedDraft.templateId));
+          }
+        }
+      } catch (e) {
+        console.warn('URL parsing error', e);
       }
-    } catch (e) {
-      console.warn('URL parsing error', e);
-    }
+    };
+
+    syncFromUrl();
+    window.addEventListener('popstate', syncFromUrl);
+    return () => window.removeEventListener('popstate', syncFromUrl);
   }, []);
 
+  const resetInvitePathIfNeeded = () => {
+    if (window.location.pathname !== '/' || window.location.search) {
+      window.history.replaceState({}, '', '/');
+    }
+  };
+
   const handleNavigate = (page: string, category?: string) => {
+    resetInvitePathIfNeeded();
+    if (page === 'firefly-demo') {
+      const maroon = TEMPLATES.find((t) => t.id === 'maroon-moonlight-heirloom');
+      if (maroon) {
+        handleSelectTemplateForPreview(maroon);
+        return;
+      }
+    }
+
     setCurrentPage(page);
     if (category) {
       setCategoryFilter(category);
@@ -73,34 +115,37 @@ export default function App() {
   };
 
   const handleSelectTemplateForPreview = (tmpl: InvitationTemplate) => {
+    resetInvitePathIfNeeded();
     setSelectedTemplate(tmpl);
-    // Create preview data matching template
-    const previewData: InvitationData = {
-      ...currentInvitation,
-      templateId: tmpl.id,
-      eventTitle:
-        tmpl.category === 'Classic'
-          ? 'Festive Mehendi & Nikah Celebration'
-          : tmpl.category === 'Royal'
-          ? 'Royal Wedding Ceremony & Banquet'
-          : 'Wedding Reception & Celebration',
-    };
+    const matchingSample = SAMPLE_INVITATIONS.find((s) => s.templateId === tmpl.id);
+    const previewData: InvitationData = matchingSample
+      ? { ...matchingSample }
+      : {
+          ...currentInvitation,
+          templateId: tmpl.id,
+          eventTitle:
+            tmpl.category === 'Classic'
+              ? 'Festive Mehendi & Nikah Celebration'
+              : tmpl.category === 'Royal'
+              ? 'Royal Wedding Ceremony & Banquet'
+              : 'Wedding Reception & Celebration',
+        };
     setCurrentInvitation(previewData);
     setCurrentPage('preview');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleCustomizeTemplate = (tmpl: InvitationTemplate) => {
-    setSelectedTemplate(tmpl);
-    const updated: InvitationData = {
-      ...currentInvitation,
-      templateId: tmpl.id,
-    };
-    setCurrentInvitation(updated);
-    saveCurrentDraft(updated);
+  const handleEditSaved = (inv: InvitationData) => {
+    resetInvitePathIfNeeded();
+    setCurrentInvitation(inv);
+    setSelectedTemplate(getTemplateById(inv.templateId));
     setCurrentPage('editor');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  const floatingWhatsappUrl = getStudioWhatsAppUrl(
+    "Salam! I'm visiting Let's Invite and want to ask about customizing an invitation."
+  );
 
   return (
     <div className="min-h-screen flex flex-col bg-[#faf7f2] text-[#392922] font-lora">
@@ -116,13 +161,15 @@ export default function App() {
           <>
             <Hero
               onExplore={() => handleNavigate('gallery', 'All')}
-              onCreate={() => handleNavigate('editor')}
-              onViewDemo={() => handleSelectTemplateForPreview(TEMPLATES[0])}
+              onViewDemo={() => {
+                const maroon = TEMPLATES.find((t) => t.id === 'maroon-moonlight-heirloom');
+                handleSelectTemplateForPreview(maroon || TEMPLATES[0]);
+              }}
+              onSelectTemplate={handleSelectTemplateForPreview}
             />
 
             <FeaturedTemplates
               onSelectTemplate={handleSelectTemplateForPreview}
-              onCustomizeTemplate={handleCustomizeTemplate}
               onViewAll={() => handleNavigate('gallery', 'All')}
             />
 
@@ -132,11 +179,7 @@ export default function App() {
 
             <HowItWorks />
 
-            <PricingSection
-              onSelectPlan={(planId) => {
-                handleNavigate('editor');
-              }}
-            />
+            <PricingSection />
           </>
         )}
 
@@ -145,7 +188,6 @@ export default function App() {
           <TemplateGallery
             initialCategory={categoryFilter}
             onSelectTemplate={handleSelectTemplateForPreview}
-            onCustomizeTemplate={handleCustomizeTemplate}
           />
         )}
 
@@ -155,7 +197,6 @@ export default function App() {
             invitation={currentInvitation}
             template={selectedTemplate}
             onBack={() => handleNavigate('gallery', selectedTemplate.category)}
-            onCustomize={() => handleCustomizeTemplate(selectedTemplate)}
           />
         )}
 
@@ -175,8 +216,8 @@ export default function App() {
         {/* PAGE 5: PRICING */}
         {currentPage === 'pricing' && (
           <PricingPage
-            onSelectPlan={(planId) => {
-              handleNavigate('editor');
+            onSelectPlan={() => {
+              handleNavigate('pricing');
             }}
           />
         )}
@@ -190,24 +231,24 @@ export default function App() {
               setCurrentPage('preview');
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
-            onEdit={(inv) => {
-              setCurrentInvitation(inv);
-              setSelectedTemplate(getTemplateById(inv.templateId));
-              setCurrentPage('editor');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
+            onEdit={handleEditSaved}
             onCreateNew={() => handleNavigate('editor')}
           />
         )}
 
         {/* SPECIAL ROUTE: DIRECT GUEST INVITATION PAGE */}
         {currentPage === 'invite' && (
-          <div className="w-full min-h-screen">
+          <div
+            className="w-full min-h-screen"
+            style={{
+              backgroundColor: selectedTemplate.themeColors.background || '#15100e',
+            }}
+          >
             <InvitationExperience
               invitation={currentInvitation}
               template={selectedTemplate}
               isStandalone={true}
-              onUseTemplate={() => handleCustomizeTemplate(selectedTemplate)}
+              onUseTemplate={() => {}}
             />
           </div>
         )}
@@ -216,6 +257,20 @@ export default function App() {
       {/* Footer - Hidden on pure guest invite and full-screen preview view */}
       {currentPage !== 'invite' && currentPage !== 'preview' && (
         <Footer onNavigate={handleNavigate} />
+      )}
+
+      {/* Persistent Floating WhatsApp Chat Button (0321-2969353) across website pages */}
+      {currentPage !== 'invite' && (
+        <a
+          href={floatingWhatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`Chat on WhatsApp (${STUDIO_WHATSAPP_DISPLAY})`}
+          className="fixed bottom-5 left-5 sm:left-auto sm:right-6 z-50 inline-flex items-center gap-2.5 px-4 sm:px-5 py-3 rounded-full bg-[#15803d] hover:bg-[#166534] text-white font-semibold text-xs sm:text-sm shadow-2xl border border-white/25 transition-all hover:scale-105 active:scale-95"
+        >
+          <MessageCircle className="w-4 h-4 sm:w-5 sm:h-5" />
+          <span>WhatsApp Chat</span>
+        </a>
       )}
     </div>
   );

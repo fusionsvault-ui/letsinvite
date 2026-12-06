@@ -10,7 +10,7 @@ export const AIVideoGenerator: React.FC<AIVideoGeneratorProps> = ({
   onVideoGenerated,
   className = '',
 }) => {
-  const [imagePreview, setImagePreview] = useState<string>('/assets/aistudio/zarika_5_141262fe.PNG');
+  const [imagePreview, setImagePreview] = useState<string>('/assets/aistudio/letsinvite_sample_2.png');
   const [imageBase64, setImageBase64] = useState<string>('');
   const [prompt, setPrompt] = useState<string>(
     'Smooth cinematic wedding invitation reveal. Majestic golden palace gates slowly swing open, warm candlelight flickers, and gentle rose petals drift across an illuminated courtyard.'

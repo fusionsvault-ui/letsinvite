@@ -1,15 +1,14 @@
 import { InvitationData, RSVPRecord } from '../types';
 import { SAMPLE_INVITATIONS } from '../data/sampleInvitations';
 
-const SAVED_INVITES_KEY = 'zareqia_saved_invitations';
-const DRAFT_INVITE_KEY = 'zareqia_current_draft';
-const RSVPS_KEY = 'zareqia_rsvp_records';
+const SAVED_INVITES_KEY = 'letsinvite_saved_invitations';
+const DRAFT_INVITE_KEY = 'letsinvite_current_draft';
+const RSVPS_KEY = 'letsinvite_rsvp_records';
 
 export function getSavedInvitations(): InvitationData[] {
   try {
     const raw = localStorage.getItem(SAVED_INVITES_KEY);
     if (!raw) {
-      // Seed with initial sample invitations
       localStorage.setItem(SAVED_INVITES_KEY, JSON.stringify(SAMPLE_INVITATIONS));
       return SAMPLE_INVITATIONS;
     }

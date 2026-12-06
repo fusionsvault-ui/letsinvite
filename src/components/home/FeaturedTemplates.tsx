@@ -1,118 +1,137 @@
 import React from 'react';
-import { ArrowRight, Eye, Edit3, Sparkles } from 'lucide-react';
+import { ArrowRight, Eye, MessageCircle } from 'lucide-react';
 import { TEMPLATES } from '../../data/templates';
 import { InvitationTemplate } from '../../types';
+import { getStudioWhatsAppUrl } from '../../utils/share';
 
 interface FeaturedTemplatesProps {
   onSelectTemplate: (template: InvitationTemplate) => void;
-  onCustomizeTemplate: (template: InvitationTemplate) => void;
   onViewAll: () => void;
   className?: string;
 }
 
 export const FeaturedTemplates: React.FC<FeaturedTemplatesProps> = ({
   onSelectTemplate,
-  onCustomizeTemplate,
   onViewAll,
   className = '',
 }) => {
-  // Pick curated representatives from Royal, Premium, Classic
+  // Prioritize Maroon Velvet and Sage Ginkgo ("gecko") collections at the top of the Home gallery
+  const maroonTemplate = TEMPLATES.find((t) => t.id === 'maroon-moonlight-heirloom');
+  const ginkgoSilkTemplate = TEMPLATES.find((t) => t.id === 'ginkgo-silk-veil');
+  const ginkgoOrganzaTemplate = TEMPLATES.find((t) => t.id === 'ginkgo-organza-ribbon');
+  const midnightTemplate = TEMPLATES.find((t) => t.id === 'midnight-moonlight-heirloom');
+  const miladTemplate = TEMPLATES.find((t) => t.id === 'mehfil-e-milad');
+  const mehendiBackdrop = TEMPLATES.find((t) => t.id === 'luxury-mehendi-backdrop');
+  const fireflyTemplate = TEMPLATES.find((t) => t.id === 'firefly-classic-pearl');
+  const regalMehendi = TEMPLATES.find((t) => t.id === 'regal-emerald-gold-mehndi');
+  const burgundyTemplate = TEMPLATES.find((t) => t.id === 'burgundy-velvet-royal');
+
   const featured = [
-    TEMPLATES[0], // Rose Gold Blush Royal
-    TEMPLATES[1], // Grand Palace Gates Opening
-    TEMPLATES[2], // Burgundy Velvet Royal Heritage
-    TEMPLATES[6], // Silk Pavilion Organza Drapes
-    TEMPLATES[12], // Botanical Mehendi Garden
-    TEMPLATES[15], // Diyas Illuminating Golden Night
-  ];
+    maroonTemplate,
+    ginkgoSilkTemplate,
+    ginkgoOrganzaTemplate,
+    midnightTemplate,
+    miladTemplate,
+    mehendiBackdrop,
+    fireflyTemplate,
+    regalMehendi,
+    burgundyTemplate,
+  ].filter(Boolean) as InvitationTemplate[];
 
   return (
-    <section className={`py-16 sm:py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${className}`}>
+    <section className={`py-16 sm:py-22 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${className}`}>
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-12">
         <div>
-          <span className="font-playfair text-xs uppercase tracking-widest font-semibold text-[#864e3c]">
-            Handcrafted Masterpieces
-          </span>
-          <h2 className="font-playfair text-3xl sm:text-4xl font-bold text-[#392922] mt-1.5">
-            Featured Wedding Invitations
+          <div className="flex items-center gap-2.5">
+            <span className="h-px w-6 bg-[#c49b4c]" />
+            <span className="font-jost text-[11px] uppercase tracking-[0.22em] font-semibold text-[#581825]">
+              Signature Collection
+            </span>
+          </div>
+          <h2 className="font-playfair text-3xl sm:text-4xl font-bold text-[#281914] mt-2">
+            Maroon Velvet, Ginkgo &amp; Heirloom Invitations
           </h2>
           <p className="font-lora text-xs sm:text-sm text-[#614b40] mt-1.5 max-w-xl leading-relaxed">
-            Select a design to preview its animated reveal and personalized final invitation card.
+            Preview any animated invitation in full motion or customize directly via WhatsApp.
           </p>
         </div>
 
         <button
           onClick={onViewAll}
           type="button"
-          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#864e3c] hover:text-[#5e3427] transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#381018] hover:text-[#6c3b2b] transition-colors cursor-pointer"
         >
-          <span>View All 17 Templates</span>
+          <span>View All {TEMPLATES.length} Templates</span>
           <ArrowRight className="w-4 h-4" />
         </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-        {featured.map((template) => (
-          <div
-            key={template.id}
-            className="group relative rounded-3xl overflow-hidden bg-white border border-[#e8d5c8] shadow-sm hover:shadow-xl hover:border-[#864e3c]/40 transition-all duration-300 flex flex-col justify-between"
-          >
-            {/* Media preview */}
-            <div className="relative aspect-[9/12] w-full overflow-hidden bg-[#241a16]">
-              <img
-                src={template.thumbnailPath}
-                alt={template.title}
-                loading="lazy"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 brightness-95"
-                onError={(e) => {
-                  (e.target as HTMLImageElement).src =
-                    '/assets/aistudio/ZAREQIA_TEMPLATE_DESIGN_SAMPLE_f6be1305.PNG';
-                }}
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">
+        {featured.map((template) => {
+          const customizeUrl = getStudioWhatsAppUrl(
+            `Salam! I'd like to customize the "${template.title}" invitation design on Let's Invite.`
+          );
 
-              <div className="absolute top-3.5 left-3.5 z-10">
-                <span className="px-2.5 py-1 rounded-full text-[10px] uppercase font-bold tracking-wider bg-black/50 text-[#fbe8da] backdrop-blur-xs border border-white/10">
-                  {template.category}
-                </span>
+          return (
+            <div
+              key={template.id}
+              className="group relative rounded-2xl overflow-hidden bg-white border border-[#e6d7ca] shadow-xs hover:shadow-xl hover:border-[#381018]/30 transition-all duration-300 flex flex-col justify-between"
+            >
+              {/* Clean Media Frame */}
+              <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#241a16]">
+                <img
+                  src={template.thumbnailPath}
+                  alt={template.title}
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src = '/assets/aistudio/letsinvite_sample_1.png';
+                  }}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
+
+                <div className="absolute bottom-3.5 inset-x-4 z-10 text-white">
+                  <span className="font-jost text-[10px] uppercase tracking-[0.2em] text-[#E8C98B] block">
+                    {template.category}
+                  </span>
+                  <h3 className="font-playfair text-lg sm:text-xl font-bold drop-shadow-md mt-0.5">
+                    {template.title}
+                  </h3>
+                </div>
               </div>
 
-              <div className="absolute bottom-4 inset-x-4 z-10 text-white">
-                <h3 className="font-playfair text-lg sm:text-xl font-bold drop-shadow-md">
-                  {template.title}
-                </h3>
-                <p className="font-lora text-xs text-[#fbe8da]/90 line-clamp-1 mt-0.5">
+              {/* Clean Body & Actions */}
+              <div className="p-5 bg-white flex-1 flex flex-col justify-between gap-4">
+                <p className="font-lora text-xs text-[#614b40] line-clamp-2 leading-relaxed">
                   {template.description}
                 </p>
+
+                <div className="flex items-center gap-2.5">
+                  <button
+                    onClick={() => onSelectTemplate(template)}
+                    type="button"
+                    className="flex-1 py-2.5 px-3 rounded-xl border border-[#d8c3b4] hover:bg-[#faf4ee] text-[#381018] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>Preview</span>
+                  </button>
+
+                  <a
+                    href={customizeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex-1 py-2.5 px-3 rounded-xl bg-[#381018] hover:bg-[#4e1823] text-[#FFF6E5] text-xs font-semibold shadow-xs flex items-center justify-center gap-1.5 transition-all"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5 text-[#E8C98B]" />
+                    <span>Customize</span>
+                  </a>
+                </div>
               </div>
             </div>
-
-            {/* Actions */}
-            <div className="p-5 bg-white">
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => onSelectTemplate(template)}
-                  type="button"
-                  className="flex-1 py-2 px-3 rounded-xl border border-[#d8c3b4] hover:bg-[#faf4ee] text-[#864e3c] text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                  <span>Preview</span>
-                </button>
-
-                <button
-                  onClick={() => onCustomizeTemplate(template)}
-                  type="button"
-                  className="flex-1 py-2 px-3 rounded-xl bg-[#864e3c] hover:bg-[#6c3b2b] text-white text-xs font-semibold shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                  <span>Customize</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );

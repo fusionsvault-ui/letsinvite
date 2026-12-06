@@ -32,7 +32,7 @@ export interface InvitationTemplate {
   motif: DecorativeMotif;
   borderStyle?: 'royal-pillars' | 'floral-vines' | 'geometric-jali' | 'ornate-damask' | 'gold-filigree';
   calligraphyFont?: 'dancing' | 'great-vibes' | 'alex-brush' | 'pinyon' | 'cinzel';
-  kickerFont?: 'cinzel' | 'playfair' | 'marcellus';
+  kickerFont?: 'cinzel' | 'playfair' | 'marcellus' | 'cormorant';
   endFrameTextColor?: string;
   endFrameSubtextColor?: string;
   endFrameKickerColor?: string;
@@ -43,6 +43,7 @@ export interface InvitationTemplate {
   audioPath?: string;
   musicMood?: string;
   musicRationale?: string;
+  textRevealSeconds?: number;
   isAvailableOnServer: boolean;
 }
 
@@ -111,7 +112,9 @@ export interface PricingPlan {
   tagline: string;
   price: string;
   isPopular?: boolean;
+  isCustom?: boolean;
   categoryAccess: string;
   features: string[];
   duration: string;
 }
+
