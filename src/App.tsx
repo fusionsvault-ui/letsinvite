@@ -6,6 +6,7 @@ import { Hero } from './components/home/Hero';
 import { FeaturedTemplates } from './components/home/FeaturedTemplates';
 import { CategoryShowcase } from './components/home/CategoryShowcase';
 import { HowItWorks } from './components/home/HowItWorks';
+import { CustomDesignSection } from './components/home/CustomDesignSection';
 import { PricingSection } from './components/home/PricingSection';
 import { TemplateGallery } from './components/gallery/TemplateGallery';
 import { PhonePreview } from './components/invitation/PhonePreview';
@@ -231,6 +232,8 @@ export default function App() {
             <CategoryShowcase
               onSelectCategory={(cat) => handleNavigate('gallery', cat)}
             />
+
+            <CustomDesignSection />
 
             <HowItWorks />
 

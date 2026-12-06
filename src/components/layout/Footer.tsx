@@ -115,7 +115,8 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, className = '' }) =>
               Direct WhatsApp Chat
             </h4>
             <p className="font-lora text-xs text-[#c9b7aa] leading-relaxed mb-3">
-              Message us directly on WhatsApp to customize any template or request a custom design.
+              Message us on WhatsApp to customize any template, create a design to your
+              requirements, or share your design inspiration.
             </p>
             <a
               href={whatsappUrl}

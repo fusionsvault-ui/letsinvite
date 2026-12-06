@@ -104,8 +104,8 @@ export const Hero: React.FC<HeroProps> = ({
             {/* Subtitle */}
             <p className="font-lora text-base sm:text-lg text-[#5d473c] leading-relaxed max-w-xl mx-auto lg:mx-0">
               Choose your favorite reveal—from Maroon Velvet &amp; Moonlight Roses to Sage Ginkgo
-              Silk—message us directly on WhatsApp, and get your custom short-link invitation ready
-              in minutes.
+              Silk—or share your own design inspiration on WhatsApp and we will craft any custom
+              invitation tailored to your exact requirements.
             </p>
 
             {/* Clean Value Points */}
@@ -116,7 +116,7 @@ export const Hero: React.FC<HeroProps> = ({
               </span>
               <span className="flex items-center gap-1.5">
                 <Check className="w-4 h-4 text-[#864e3c]" />
-                <span>Custom Audio &amp; Scratch Cards</span>
+                <span>Custom Design From Your Inspiration</span>
               </span>
               <span className="flex items-center gap-1.5">
                 <Check className="w-4 h-4 text-[#864e3c]" />

@@ -181,6 +181,34 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
           })}
         </div>
       )}
+
+      {/* Bespoke Custom Design Banner */}
+      <div className="mt-14 rounded-2xl bg-[#2b0c13] text-[#FFF6E5] p-6 sm:p-8 border border-[#4a1c27] flex flex-col md:flex-row items-center justify-between gap-6 shadow-md">
+        <div className="text-center md:text-left max-w-2xl">
+          <span className="font-jost text-[10px] uppercase tracking-[0.22em] text-[#E8C98B] font-semibold block">
+            Bespoke Custom Design
+          </span>
+          <h3 className="font-playfair text-xl sm:text-2xl font-bold mt-1">
+            Want a Custom Design From Your Own Inspiration?
+          </h3>
+          <p className="font-lora text-xs sm:text-sm text-[#e8d6c7] mt-1.5 leading-relaxed">
+            We can create any custom design as per your requirements—or share your reference or
+            design inspiration with us on WhatsApp and we will craft a bespoke animated invitation
+            to match it.
+          </p>
+        </div>
+        <a
+          href={getStudioWhatsAppUrl(
+            "Salam! I'd like to share my design inspiration and get a custom invitation created on Let's Invite."
+          )}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="shrink-0 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#E8C98B] hover:bg-[#f1d8a3] text-[#281014] font-playfair font-bold text-xs sm:text-sm shadow-sm transition-all"
+        >
+          <MessageCircle className="w-4 h-4" />
+          <span>Send Design Inspiration</span>
+        </a>
+      </div>
     </div>
   );
 };
