@@ -63,7 +63,76 @@ const SLUG_TO_TEMPLATE_ID: Record<string, string> = {
   'barat': 'midnight-moonlight-heirloom',
   'nikah': 'ginkgo-silk-veil',
   'walima': 'pakistani-wedding-heritage',
+  // SEO keyword-rich Pakistan template slugs (added without altering existing -md-invite URLs)
+  'digital-wedding-card-maroon-velvet': 'maroon-moonlight-heirloom',
+  'mehfil-e-milad-digital-invitation-pakistan': 'mehfil-e-milad',
+  'mehendi-digital-invitation-card-pakistan': 'luxury-mehendi-backdrop',
+  'emerald-gold-mehndi-e-invite-pakistan': 'regal-emerald-gold-mehndi',
+  'barat-digital-wedding-invitation-pakistan': 'midnight-moonlight-heirloom',
+  'nikah-digital-invitation-card-pakistan': 'ginkgo-silk-veil',
+  'walima-reception-digital-invite-pakistan': 'ginkgo-organza-ribbon',
+  'traditional-pakistani-nikah-barat-card': 'pakistani-wedding-heritage',
+  'royal-burgundy-velvet-wedding-invite': 'burgundy-velvet-royal',
+  'grand-palace-barat-digital-invite': 'palace-gate-opening',
+  'pearl-organza-wedding-ceremony-card': 'firefly-classic-pearl',
+  'royal-sapphire-walima-digital-card': 'royal-wedding-heritage-hall',
+  'rose-gold-blush-wedding-e-invite': 'rose-gold-blush-royal',
 };
+
+export interface PageRouteMatch {
+  page: string;
+  category?: string;
+  scrollToId?: string;
+}
+
+const SEO_PAGE_ROUTES: Record<string, PageRouteMatch> = {
+  'templates': { page: 'gallery', category: 'All' },
+  'invitations': { page: 'gallery', category: 'All' },
+  'digital-wedding-invitations-pakistan': { page: 'gallery', category: 'All' },
+  'collections/classic': { page: 'gallery', category: 'Classic' },
+  'nikah-barat-walima-invitations-pakistan': { page: 'gallery', category: 'Classic' },
+  'collections/royal': { page: 'gallery', category: 'Royal' },
+  'royal-wedding-invitations-pakistan': { page: 'gallery', category: 'Royal' },
+  'collections/premium': { page: 'gallery', category: 'Premium' },
+  'luxury-floral-wedding-invitations': { page: 'gallery', category: 'Premium' },
+  'pricing': { page: 'pricing' },
+  'packages': { page: 'pricing' },
+  'digital-wedding-card-prices-pakistan': { page: 'pricing' },
+  'saved-invitations': { page: 'saved' },
+  'custom-design': { page: 'home', scrollToId: 'custom-design-studio' },
+  'custom-wedding-invitation-design-pakistan': {
+    page: 'home',
+    scrollToId: 'custom-design-studio',
+  },
+};
+
+export function resolvePageRouteFromPath(pathname: string): PageRouteMatch | null {
+  let decoded = pathname;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    decoded = pathname;
+  }
+  const normalized = decoded
+    .replace(/^\/+|\/+$/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+  if (!normalized) return null;
+  return SEO_PAGE_ROUTES[normalized] || null;
+}
+
+export function getSeoPathForPage(page: string, category?: string): string {
+  if (page === 'gallery') {
+    if (category === 'Classic') return '/nikah-barat-walima-invitations-pakistan';
+    if (category === 'Royal') return '/royal-wedding-invitations-pakistan';
+    if (category === 'Premium') return '/luxury-floral-wedding-invitations';
+    return '/digital-wedding-invitations-pakistan';
+  }
+  if (page === 'pricing') return '/digital-wedding-card-prices-pakistan';
+  if (page === 'saved') return '/saved-invitations';
+  return '/';
+}
 
 export function getShortSlugForTemplate(templateId: string): string {
   return TEMPLATE_SHORT_SLUGS[templateId] || 'wedding-md-invite';

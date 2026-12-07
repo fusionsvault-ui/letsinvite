@@ -8,6 +8,7 @@ import { CategoryShowcase } from './components/home/CategoryShowcase';
 import { HowItWorks } from './components/home/HowItWorks';
 import { CustomDesignSection } from './components/home/CustomDesignSection';
 import { PricingSection } from './components/home/PricingSection';
+import { PakistanSeoSection } from './components/home/PakistanSeoSection';
 import { TemplateGallery } from './components/gallery/TemplateGallery';
 import { PhonePreview } from './components/invitation/PhonePreview';
 import { InvitationEditor } from './components/editor/InvitationEditor';
@@ -21,9 +22,12 @@ import { InvitationData, InvitationTemplate } from './types';
 import { getCurrentDraft, getSavedInvitations } from './utils/storage';
 import {
   resolveTemplateIdFromPath,
+  resolvePageRouteFromPath,
+  getSeoPathForPage,
   getStudioWhatsAppUrl,
   STUDIO_WHATSAPP_DISPLAY,
 } from './utils/share';
+import { applyPageSeo } from './utils/seo';
 
 export default function App() {
   const resolveInitialRouteState = () => {
@@ -68,17 +72,42 @@ export default function App() {
         }
       }
 
+      const pageRoute = resolvePageRouteFromPath(window.location.pathname);
+
       if (slugTemplateId || pageParam === 'invite') {
-        return { page: 'invite', invitation: resolvedInvitation, template: resolvedTemplate };
+        return {
+          page: 'invite',
+          category: 'All',
+          scrollToId: undefined,
+          invitation: resolvedInvitation,
+          template: resolvedTemplate,
+        };
+      }
+      if (pageRoute) {
+        return {
+          page: pageRoute.page,
+          category: pageRoute.category || 'All',
+          scrollToId: pageRoute.scrollToId,
+          invitation: resolvedInvitation,
+          template: resolvedTemplate,
+        };
       }
       if (pageParam) {
-        return { page: pageParam, invitation: resolvedInvitation, template: resolvedTemplate };
+        return {
+          page: pageParam,
+          category: 'All',
+          scrollToId: undefined,
+          invitation: resolvedInvitation,
+          template: resolvedTemplate,
+        };
       }
 
       const savedDraft = getCurrentDraft();
       if (savedDraft) {
         return {
           page: 'home',
+          category: 'All',
+          scrollToId: undefined,
           invitation: savedDraft,
           template: getTemplateById(savedDraft.templateId),
         };
@@ -87,15 +116,30 @@ export default function App() {
       console.warn('Initial route parse error', e);
     }
 
-    return { page: 'home', invitation: fallbackInvite, template: fallbackTemplate };
+    return {
+      page: 'home',
+      category: 'All',
+      scrollToId: undefined,
+      invitation: fallbackInvite,
+      template: fallbackTemplate,
+    };
   };
 
   const initialRoute = resolveInitialRouteState();
 
   const [currentPage, setCurrentPage] = useState<string>(initialRoute.page);
-  const [categoryFilter, setCategoryFilter] = useState<string>('All');
+  const [categoryFilter, setCategoryFilter] = useState<string>(initialRoute.category || 'All');
   const [currentInvitation, setCurrentInvitation] = useState<InvitationData>(initialRoute.invitation);
   const [selectedTemplate, setSelectedTemplate] = useState<InvitationTemplate>(initialRoute.template);
+
+  // Scroll to target section if landing on an anchor SEO path (e.g. /custom-wedding-invitation-design-pakistan)
+  useEffect(() => {
+    if (!initialRoute.scrollToId || typeof document === 'undefined') return;
+    const timer = window.setTimeout(() => {
+      document.getElementById(initialRoute.scrollToId!)?.scrollIntoView({ behavior: 'smooth' });
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [initialRoute.scrollToId]);
 
   // Sync on browser back/forward navigation
   useEffect(() => {
@@ -131,8 +175,15 @@ export default function App() {
           }
         }
 
+        const pageRoute = resolvePageRouteFromPath(window.location.pathname);
+
         if (slugTemplateId || pageParam === 'invite') {
           setCurrentPage('invite');
+        } else if (pageRoute) {
+          setCurrentPage(pageRoute.page);
+          if (pageRoute.category) {
+            setCategoryFilter(pageRoute.category);
+          }
         } else if (pageParam) {
           setCurrentPage(pageParam);
         } else {
@@ -146,6 +197,11 @@ export default function App() {
     window.addEventListener('popstate', syncFromUrl);
     return () => window.removeEventListener('popstate', syncFromUrl);
   }, []);
+
+  // Update dynamic SEO meta title, description, OpenGraph, and canonical URL on route changes
+  useEffect(() => {
+    applyPageSeo(currentPage, categoryFilter, selectedTemplate, currentInvitation);
+  }, [currentPage, categoryFilter, selectedTemplate, currentInvitation]);
 
   // Track page and invitation template views across SPA transitions
   useEffect(() => {
@@ -186,13 +242,18 @@ export default function App() {
   };
 
   const handleNavigate = (page: string, category?: string) => {
-    resetInvitePathIfNeeded();
     if (page === 'firefly-demo') {
       const maroon = TEMPLATES.find((t) => t.id === 'maroon-moonlight-heirloom');
       if (maroon) {
         handleSelectTemplateForPreview(maroon);
         return;
       }
+    }
+
+    const nextCategory = category || (page === 'gallery' ? 'All' : categoryFilter);
+    const targetPath = getSeoPathForPage(page, nextCategory);
+    if (window.location.pathname !== targetPath || window.location.search) {
+      window.history.pushState({}, '', targetPath);
     }
 
     setCurrentPage(page);
@@ -270,6 +331,8 @@ export default function App() {
             <HowItWorks />
 
             <PricingSection />
+
+            <PakistanSeoSection />
           </>
         )}
 

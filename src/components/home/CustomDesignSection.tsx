@@ -34,6 +34,7 @@ export const CustomDesignSection: React.FC<CustomDesignSectionProps> = ({ classN
 
   return (
     <section
+      id="custom-design-studio"
       className={`py-16 sm:py-22 bg-[#2b0c13] text-[#FFF6E5] border-y border-[#4a1c27] relative overflow-hidden ${className}`}
     >
       {/* Subtle warm ambient highlights */}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Eye, Music, MessageCircle } from 'lucide-react';
 import { TEMPLATES } from '../../data/templates';
 import { InvitationTemplate } from '../../types';
@@ -17,6 +17,10 @@ export const TemplateGallery: React.FC<TemplateGalleryProps> = ({
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory);
   const [searchQuery, setSearchQuery] = useState<string>('');
+
+  useEffect(() => {
+    setSelectedCategory(initialCategory);
+  }, [initialCategory]);
 
   const categories = ['All', 'Royal', 'Premium', 'Classic'];
 
