@@ -147,6 +147,38 @@ export default function App() {
     return () => window.removeEventListener('popstate', syncFromUrl);
   }, []);
 
+  // Track page and invitation template views across SPA transitions
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const win = window as Window & {
+      dataLayer?: Array<Record<string, unknown>>;
+      gtag?: (...args: unknown[]) => void;
+    };
+    const pagePath = `${window.location.pathname}${window.location.search}`;
+    const pageTitle =
+      currentPage === 'invite' || currentPage === 'preview'
+        ? `${selectedTemplate.title} | Let's Invite`
+        : `${document.title}`;
+
+    win.dataLayer = win.dataLayer || [];
+    win.dataLayer.push({
+      event: 'page_view',
+      page_path: pagePath,
+      page_view_section: currentPage,
+      template_id:
+        currentPage === 'invite' || currentPage === 'preview' ? selectedTemplate.id : undefined,
+      page_title: pageTitle,
+    });
+
+    if (typeof win.gtag === 'function') {
+      win.gtag('event', 'page_view', {
+        page_path: pagePath,
+        page_title: pageTitle,
+        page_section: currentPage,
+      });
+    }
+  }, [currentPage, selectedTemplate.id, selectedTemplate.title]);
+
   const resetInvitePathIfNeeded = () => {
     if (window.location.pathname !== '/' || window.location.search) {
       window.history.replaceState({}, '', '/');
