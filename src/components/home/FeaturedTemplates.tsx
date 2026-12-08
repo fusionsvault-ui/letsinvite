@@ -56,14 +56,17 @@ export const FeaturedTemplates: React.FC<FeaturedTemplatesProps> = ({
           </p>
         </div>
 
-        <button
-          onClick={onViewAll}
-          type="button"
+        <a
+          href="/digital-wedding-invitations-pakistan"
+          onClick={(e) => {
+            e.preventDefault();
+            onViewAll();
+          }}
           className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#381018] hover:text-[#6c3b2b] transition-colors cursor-pointer"
         >
           <span>View All {TEMPLATES.length} Templates</span>
           <ArrowRight className="w-4 h-4" />
-        </button>
+        </a>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-7">

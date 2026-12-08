@@ -287,13 +287,16 @@ export const Hero: React.FC<HeroProps> = ({
             </div>
 
             {/* Direct Link to Explore All Designs */}
-            <button
-              onClick={onExplore}
-              type="button"
+            <a
+              href="/digital-wedding-invitations-pakistan"
+              onClick={(e) => {
+                e.preventDefault();
+                onExplore();
+              }}
               className="mt-5 text-xs font-semibold text-[#581825] hover:text-[#381018] underline underline-offset-4 cursor-pointer"
             >
               Explore Full Invitation Collection →
-            </button>
+            </a>
           </div>
         </div>
       </div>

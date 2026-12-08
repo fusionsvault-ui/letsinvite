@@ -2,7 +2,7 @@ import React from 'react';
 import { Sparkles, Mail, MessageCircle } from 'lucide-react';
 import { SITE_CONFIG } from '../../config/site';
 import { TEMPLATES } from '../../data/templates';
-import { getStudioWhatsAppUrl, STUDIO_WHATSAPP_DISPLAY } from '../../utils/share';
+import { getStudioWhatsAppUrl, STUDIO_WHATSAPP_DISPLAY, getSeoPathForPage } from '../../utils/share';
 
 interface FooterProps {
   onNavigate: (page: string, categoryFilter?: string) => void;
@@ -40,36 +40,52 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, className = '' }) =>
             </h4>
             <ul className="space-y-2.5 text-xs text-[#c9b7aa]">
               <li>
-                <button
-                  onClick={() => onNavigate('gallery', 'Classic')}
+                <a
+                  href={getSeoPathForPage('gallery', 'Classic')}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('gallery', 'Classic');
+                  }}
                   className="hover:text-[#fbe8da] transition-colors cursor-pointer"
                 >
                   Maroon Velvet, Ginkgo &amp; Milad
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => onNavigate('gallery', 'Royal')}
+                <a
+                  href={getSeoPathForPage('gallery', 'Royal')}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('gallery', 'Royal');
+                  }}
                   className="hover:text-[#fbe8da] transition-colors cursor-pointer"
                 >
                   Royal Palace &amp; Velvet Gates
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => onNavigate('gallery', 'Premium')}
+                <a
+                  href={getSeoPathForPage('gallery', 'Premium')}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('gallery', 'Premium');
+                  }}
                   className="hover:text-[#fbe8da] transition-colors cursor-pointer"
                 >
                   Premium Silk &amp; Floral Arches
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => onNavigate('gallery', 'All')}
+                <a
+                  href={getSeoPathForPage('gallery', 'All')}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('gallery', 'All');
+                  }}
                   className="hover:text-[#fbe8da] transition-colors cursor-pointer"
                 >
                   View All {TEMPLATES.length} Unique Templates
-                </button>
+                </a>
               </li>
             </ul>
           </div>
@@ -91,20 +107,28 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate, className = '' }) =>
                 </a>
               </li>
               <li>
-                <button
-                  onClick={() => onNavigate('pricing')}
+                <a
+                  href={getSeoPathForPage('pricing')}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('pricing');
+                  }}
                   className="hover:text-[#fbe8da] transition-colors cursor-pointer"
                 >
                   Packages (Rs. 2,000 – Rs. 6,000 &amp; Custom)
-                </button>
+                </a>
               </li>
               <li>
-                <button
-                  onClick={() => onNavigate('saved')}
+                <a
+                  href={getSeoPathForPage('saved')}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onNavigate('saved');
+                  }}
                   className="hover:text-[#fbe8da] transition-colors cursor-pointer"
                 >
                   Saved Invitations &amp; Guest RSVPs
-                </button>
+                </a>
               </li>
             </ul>
           </div>

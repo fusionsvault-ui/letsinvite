@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Menu, X, MessageCircle } from 'lucide-react';
 import { SITE_CONFIG } from '../../config/site';
-import { getStudioWhatsAppUrl, STUDIO_WHATSAPP_DISPLAY } from '../../utils/share';
+import { getStudioWhatsAppUrl, STUDIO_WHATSAPP_DISPLAY, getSeoPathForPage } from '../../utils/share';
 
 interface NavbarProps {
   currentPage: string;
@@ -41,9 +41,12 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Clean Single-Line Navigation Links */}
         <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-[#5c473c]">
-          <button
-            onClick={() => handleNavClick('home')}
-            type="button"
+          <a
+            href={getSeoPathForPage('home')}
+            onClick={(e) => {
+              e.preventDefault();
+              handleNavClick('home');
+            }}
             className={`whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               currentPage === 'home'
                 ? 'text-[#381018] font-semibold border-b-2 border-[#381018] pb-0.5'
@@ -51,11 +54,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             Home
-          </button>
+          </a>
 
-          <button
-            onClick={() => handleNavClick('gallery', 'All')}
-            type="button"
+          <a
+            href={getSeoPathForPage('gallery', 'All')}
+            onClick={(e) => {
+              e.preventDefault();
+              handleNavClick('gallery', 'All');
+            }}
             className={`whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               currentPage === 'gallery'
                 ? 'text-[#381018] font-semibold border-b-2 border-[#381018] pb-0.5'
@@ -63,27 +69,36 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             Invitations
-          </button>
+          </a>
 
-          <button
-            onClick={() => handleNavClick('gallery', 'Classic')}
-            type="button"
+          <a
+            href={getSeoPathForPage('gallery', 'Classic')}
+            onClick={(e) => {
+              e.preventDefault();
+              handleNavClick('gallery', 'Classic');
+            }}
             className="whitespace-nowrap shrink-0 hover:text-[#381018] transition-colors cursor-pointer"
           >
             Heirloom &amp; Milad
-          </button>
+          </a>
 
-          <button
-            onClick={() => handleNavClick('gallery', 'Royal')}
-            type="button"
+          <a
+            href={getSeoPathForPage('gallery', 'Royal')}
+            onClick={(e) => {
+              e.preventDefault();
+              handleNavClick('gallery', 'Royal');
+            }}
             className="whitespace-nowrap shrink-0 hover:text-[#381018] transition-colors cursor-pointer"
           >
             Royal Collection
-          </button>
+          </a>
 
-          <button
-            onClick={() => handleNavClick('pricing')}
-            type="button"
+          <a
+            href={getSeoPathForPage('pricing')}
+            onClick={(e) => {
+              e.preventDefault();
+              handleNavClick('pricing');
+            }}
             className={`whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               currentPage === 'pricing'
                 ? 'text-[#381018] font-semibold border-b-2 border-[#381018] pb-0.5'
@@ -91,11 +106,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             Pricing
-          </button>
+          </a>
 
-          <button
-            onClick={() => handleNavClick('saved')}
-            type="button"
+          <a
+            href={getSeoPathForPage('saved')}
+            onClick={(e) => {
+              e.preventDefault();
+              handleNavClick('saved');
+            }}
             className={`whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
               currentPage === 'saved'
                 ? 'text-[#381018] font-semibold border-b-2 border-[#381018] pb-0.5'
@@ -103,7 +121,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             }`}
           >
             Saved Cards
-          </button>
+          </a>
         </nav>
 
         {/* Direct WhatsApp Chat & Customize CTA */}

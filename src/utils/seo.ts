@@ -1,4 +1,5 @@
 import { InvitationData, InvitationTemplate } from '../types';
+import { getShortSlugForTemplate, getSeoPathForPage } from './share';
 
 interface SeoPayload {
   title: string;
@@ -126,7 +127,7 @@ export function buildSeoForRoute(
     return {
       title: `Saved Invitations & Guest RSVPs | Let's Invite`,
       description:
-        'Manage your customized Pakistani digital wedding invitations, track guest RSVPs, and copy your short WhatsApp invite links with Let\'s Invite.',
+        "Manage your customized Pakistani digital wedding invitations, track guest RSVPs, and copy your short WhatsApp invite links with Let's Invite.",
     };
   }
 
@@ -136,6 +137,32 @@ export function buildSeoForRoute(
       'Luxury animated digital wedding invitations in Pakistan. Order Nikah, Barat, Walima, Mehendi & Milad e-invites with RSVP and WhatsApp sharing.',
     imagePath: '/assets/thumbnails/maroon_bow_envelope_start.jpg',
   };
+}
+
+function resolveCanonicalOrigin(): string {
+  if (typeof window === 'undefined') return 'https://invite.letscreatea.com';
+  const host = window.location.hostname.toLowerCase();
+  if (host === 'invite.letscreatea.com' || host === 'www.invite.letscreatea.com') {
+    return 'https://invite.letscreatea.com';
+  }
+  return window.location.origin;
+}
+
+function resolveCanonicalPath(
+  page: string,
+  categoryFilter: string,
+  template?: InvitationTemplate
+): string {
+  if ((page === 'invite' || page === 'preview') && template) {
+    return `/${getShortSlugForTemplate(template.id)}`;
+  }
+  if (typeof window !== 'undefined') {
+    const rawPath = window.location.pathname.toLowerCase();
+    if (rawPath === '/custom-wedding-invitation-design-pakistan' || rawPath === '/custom-design') {
+      return '/custom-wedding-invitation-design-pakistan';
+    }
+  }
+  return getSeoPathForPage(page, categoryFilter);
 }
 
 export function applyPageSeo(
@@ -152,13 +179,16 @@ export function applyPageSeo(
     template,
     invitation
   );
-  const canonicalUrl = `${window.location.origin}${window.location.pathname}`;
-  const fullImageUrl = `${window.location.origin}${
+  const origin = resolveCanonicalOrigin();
+  const canonicalPath = resolveCanonicalPath(page, categoryFilter, template);
+  const canonicalUrl = `${origin}${canonicalPath}`;
+  const fullImageUrl = `${origin}${
     imagePath || '/assets/thumbnails/maroon_bow_envelope_start.jpg'
   }`;
 
   document.title = title;
   upsertMeta('name', 'description', description);
+  upsertMeta('name', 'robots', 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1');
   upsertMeta('property', 'og:title', title);
   upsertMeta('property', 'og:description', description);
   upsertMeta('property', 'og:url', canonicalUrl);
